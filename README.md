@@ -1,4 +1,35 @@
-# Omalauncher
+# Omalauncher for Planet Computers
+
+A community fork of [SimonSchubert/omalauncher](https://github.com/SimonSchubert/omalauncher) tailored for **Planet Computers** physical-keyboard devices — including the **Cosmo Communicator** (Android 9) and **Astro Slide 5G** (Android 11+).
+
+> **Download the latest signed APK:** [**GitHub Releases →**](https://github.com/Charbax/Omalauncher-For-PlanetComputers/releases/latest)
+> *(Install directly on your Cosmo Communicator or Astro Slide 5G — no Google Play required. Future releases notify you inside **Settings › System Updates** for easy in-place updates.)*
+
+<!-- Photo placeholder: add art/planet-devices.jpg showing Cosmo Communicator next to Astro Slide 5G running Omalauncher -->
+
+## What's added in this Planet Computers fork
+
+- **Android 9+ support (Cosmo Communicator & Astro Slide 5G):** Brings full Omalauncher + Arch Linux ARM (`proot` on Kernel `4.4.146`) and TUI coding agents (Antigravity, Codex, Claude Code, etc.) to Android 9 (API 28) with a dedicated Android 9 Canvas terminal renderer, while keeping full Android 10+ hardware rendering on newer devices like the Astro Slide 5G.
+- **Full-Screen Immersive Mode (`Left Ctrl + F`):** Toggle true edge-to-edge full screen hiding both the top Android status bar and the right-side Android navigation buttons. Press **`Left Ctrl + F`** again (or **`Left Ctrl + Shift + F`** / **`Super + F`** inside a terminal or Linux window) to return to regular Android UI mode. Your preference is remembered across restarts.
+- **Bottom-left `Ctrl` as Super key:** Use all Omarchy keyboard shortcuts naturally on Planet Computers hardware keyboards:
+  - `Left Ctrl + 1..9` — switch workspaces/pages from anywhere (Home, terminal tile, or Linux window)
+  - `Left Ctrl + T` / `Ctrl + Enter` — open a Terminal
+  - `Left Ctrl + D` / `Ctrl + Space` — toggle App Drawer
+  - `Left Ctrl + A` — focus the coding-agent prompt bar
+  - `Left Ctrl + Down` — toggle the swipe-down Control Center
+  - `Left Ctrl + Esc` — leave a terminal tile or Linux window without closing it
+  - `Left Ctrl + Shift + W` — close the focused Linux window
+  - Standard terminal combos (`Ctrl+C`, `Ctrl+D`, `Ctrl+W`, `Ctrl+Z`, `Ctrl+R`, `Ctrl+B`) continue working normally inside terminals and coding agents.
+- **Sleep Non-Essential Background Apps (ON by default on launch):** Automatically frees RAM from non-essential Android background apps whenever Omalauncher opens so performance and memory stay dedicated to Omalauncher and Linux. Always protects Android core services, Wi-Fi, and hardware keyboards (`com.gemini.keyboard`, etc.). Includes:
+  - **Page 1 toggle widget** (`background sleep` — ON/OFF toggle, `sleep now`, `auto`/`manual`, and quick shortcut to the exclusion list)
+  - **Swipe-down Control Center toggle** (`Left Ctrl + Down`)
+  - **Settings › `background sleep`** — master toggle, auto-run on launch toggle, and a searchable **Keep awake** app exclusion list.
+- **Dynamic Coding Agents Workspace (Page 2 by default):** Full-screen Waybar-style `face` that automatically adapts to whichever coding agents you install — **1 agent full-screen** if you install one, or **2 agents side-by-side** when 2+ are installed, with one-tap pane pickers to swap which two agents appear (or switch either pane to `bash`).
+- **1-Click Upstream Updates:** Watches both this fork and upstream `SimonSchubert/omalauncher` releases and includes a GitHub Actions workflow to merge upstream updates, run tests & Lint, and publish signed APKs.
+
+---
+
+## Upstream Omalauncher
 
 An Android home screen with the look of [Omarchy](https://omarchy.org), and an
 optional Arch Linux ARM system next to your phone apps. Omalauncher runs the
