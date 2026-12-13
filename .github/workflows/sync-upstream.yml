@@ -1,6 +1,8 @@
 name: sync-upstream-and-release
 
 on:
+  schedule:
+    - cron: '0 6 * * *'
   workflow_dispatch:
     inputs:
       force_release:

@@ -82,17 +82,21 @@ class LauncherUpdates(
                 version = forkResult?.first
                 available = forkResult != null
 
-                val baseline = forkResult?.first ?: BuildConfig.VERSION_NAME
                 val upstreamResult =
-                    runCatching {
-                        val json = withContext(Dispatchers.IO) { String(httpGet(UPSTREAM_RELEASES)) }
-                        newerRelease(json, baseline)
-                    }.getOrNull()
+                    if (hasSyncToken) {
+                        val baseline = forkResult?.first ?: BuildConfig.VERSION_NAME
+                        runCatching {
+                            val json = withContext(Dispatchers.IO) { String(httpGet(UPSTREAM_RELEASES)) }
+                            newerRelease(json, baseline)
+                        }.getOrNull()
+                    } else {
+                        null
+                    }
                 upstreamVersion = upstreamResult?.first
                 upstreamPage = upstreamResult?.second
 
                 forkResult?.first?.let { v -> notifyOnce(KEY_NOTIFIED_FORK, v, fork = true) }
-                upstreamResult?.first?.let { v -> notifyOnce(KEY_NOTIFIED_UPSTREAM, v, fork = false) }
+                if (hasSyncToken) upstreamResult?.first?.let { v -> notifyOnce(KEY_NOTIFIED_UPSTREAM, v, fork = false) }
                 checkedAt = System.currentTimeMillis()
             } catch (e: Exception) {
                 Log.w(TAG, "checking GitHub for a release failed", e)
