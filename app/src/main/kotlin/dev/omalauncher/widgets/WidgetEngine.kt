@@ -594,6 +594,10 @@ class WidgetEngine(
         }
     }
 
+    fun reloadNow() {
+        changes.trySend(false)
+    }
+
     private fun widgetFiles() = dir.listFiles { f -> (!f.name.startsWith(".") || f.name == STOCK_DRAWER || f.name == STOCK_KEYBAR || f.name == STOCK_STRIP) && f.extension == "owl" }.orEmpty().sortedBy { it.name }
 
     @WorkerThread

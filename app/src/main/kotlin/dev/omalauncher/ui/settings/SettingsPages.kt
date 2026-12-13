@@ -50,6 +50,8 @@ enum class SettingsPage {
 
     BackgroundSleep,
 
+    Shortcuts,
+
     Computers,
 
     HallOfFame,
@@ -121,6 +123,7 @@ private fun SettingsPage(
                 onGestures = { stack.push(SettingsPage.Gestures) },
                 onPermissions = { stack.push(SettingsPage.Permissions) },
                 onBackgroundSleep = { stack.push(SettingsPage.BackgroundSleep) },
+                onShortcuts = { stack.push(SettingsPage.Shortcuts) },
                 onComputers = { stack.push(SettingsPage.Computers) },
                 onHallOfFame = { stack.push(SettingsPage.HallOfFame) },
             )
@@ -158,6 +161,7 @@ private fun SettingsPage(
         }
         SettingsPage.Permissions -> PermissionsScreen(runtime, onDismiss = close)
         SettingsPage.BackgroundSleep -> BackgroundSleepScreen(runtime, onDismiss = close)
+        SettingsPage.Shortcuts -> ShortcutsScreen(runtime, onDismiss = close)
         SettingsPage.Computers -> LinkedComputersScreen(runtime, onDismiss = close, onLinux = { stack.push(SettingsPage.Linux) })
         SettingsPage.HallOfFame -> HallOfFameScreen(runtime.hallOfFame, onDismiss = close)
     }

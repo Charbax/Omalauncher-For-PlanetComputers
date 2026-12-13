@@ -1,7 +1,9 @@
 package dev.omalauncher.ui
 
 import android.view.KeyEvent
+import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
@@ -42,5 +44,14 @@ class SuperKeyTest {
         assertFalse(SuperKey.isWindowFullScreenShortcut(KeyEvent.KEYCODE_F, leftCtrl))
         assertTrue(SuperKey.isWindowFullScreenShortcut(KeyEvent.KEYCODE_F, leftCtrl or KeyEvent.META_SHIFT_ON))
         assertTrue(SuperKey.isWindowFullScreenShortcut(KeyEvent.KEYCODE_F, meta))
+        assertTrue(SuperKey.isWindowCycleShortcut(KeyEvent.KEYCODE_TAB, leftCtrl))
+        assertTrue(SuperKey.isWindowCycleShortcut(KeyEvent.KEYCODE_TAB, meta))
+        assertTrue(SuperKey.isZoomInShortcut(KeyEvent.KEYCODE_EQUALS, leftCtrl))
+        assertTrue(SuperKey.isZoomOutShortcut(KeyEvent.KEYCODE_MINUS, leftCtrl))
+        assertTrue(SuperKey.isZoomResetShortcut(KeyEvent.KEYCODE_0, leftCtrl))
+        assertEquals('G', SuperKey.customShortcutLetter(KeyEvent.KEYCODE_G, leftCtrl or KeyEvent.META_SHIFT_ON))
+        assertNull(SuperKey.customShortcutLetter(KeyEvent.KEYCODE_F, leftCtrl or KeyEvent.META_SHIFT_ON))
+        assertNull(SuperKey.customShortcutLetter(KeyEvent.KEYCODE_W, leftCtrl or KeyEvent.META_SHIFT_ON))
+        assertNull(SuperKey.customShortcutLetter(KeyEvent.KEYCODE_G, leftCtrl))
     }
 }

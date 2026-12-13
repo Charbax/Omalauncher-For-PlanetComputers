@@ -144,7 +144,7 @@ internal val SINCE =
         mapOf("launcher(\"lock\")" to 30) +
         listOf("screenRadius", RADIUS_SCREEN).associateWith { 31 } +
         listOf("pickImage", PICK_INTO_STATE).associateWith { 31 } +
-        listOf("android.sleep", "sleep").associateWith { 32 }
+        listOf("android.sleep", "sleep", "android.workspaces", "workspace").associateWith { 32 }
 
 internal const val RTL_LEVEL = 27
 
@@ -263,7 +263,7 @@ val SPEECH_ANYWHERE = setOf("stop", "cancel")
 /** Asked for only from a tap, never a press or a trigger: the compiler and WidgetInstance both check. */
 val ASKS = setOf("location", "calendar", "airpods", "volume", "calls", "sms")
 
-internal val ANDROID = setOf("battery", "device", "media", "notifications", "volume", "system", "network", "power", "sim", "alarm", "modes", "sleep", "apps", "agents", "recent", "drawer", "modifiers", "speech", "location", "airpods", "calendar", "motion", "strip", "calls", "sms")
+internal val ANDROID = setOf("battery", "device", "media", "notifications", "volume", "system", "network", "power", "sim", "alarm", "modes", "sleep", "workspaces", "apps", "agents", "recent", "drawer", "modifiers", "speech", "location", "airpods", "calendar", "motion", "strip", "calls", "sms")
 
 internal class Words(
     val words: Set<String>,
@@ -315,6 +315,22 @@ internal val ACTION_WORDS =
         // Also what android.modes' dndAllows says, so dnd(m.dndAllows) sets back what it read.
         "dnd" to setOf("on", "off", "toggle", "all", "priority", "alarms", "none").let { Words(it, "dnd takes true, false, ${it.joinToString()}") },
         "sleep" to setOf("on", "off", "toggle", "run", "auto").let { Words(it, "sleep takes ${it.joinToString()}") },
+        "workspace" to
+            Words(
+                setOf("spawn", "window", "cycle", "focus", "close", "project", "fullscreen", "refresh"),
+                "workspace takes spawn, window, cycle, focus, close, project, fullscreen or refresh",
+                forms =
+                    mapOf(
+                        "spawn" to (1..3 to "workspace(\"spawn\", agentBin, projectDir)"),
+                        "window" to (1..3 to "workspace(\"window\", agentBin, projectDir)"),
+                        "cycle" to (1..1 to "workspace(\"cycle\")"),
+                        "focus" to (2..2 to "workspace(\"focus\", windowId)"),
+                        "close" to (2..2 to "workspace(\"close\", fileName)"),
+                        "project" to (2..2 to "workspace(\"project\", projectDir)"),
+                        "fullscreen" to (1..1 to "workspace(\"fullscreen\")"),
+                        "refresh" to (1..1 to "workspace(\"refresh\")"),
+                    ),
+            ),
         "notification" to
             Words(
                 setOf("open", "dismiss", "clear", "action", "reply", "snooze", "snoozeAll", "unsnooze", "unsnoozeAll"),

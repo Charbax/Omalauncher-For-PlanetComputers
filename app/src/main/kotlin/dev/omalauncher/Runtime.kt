@@ -98,6 +98,9 @@ import dev.omalauncher.linux.LinuxAppCatalog
 import dev.omalauncher.storage.LauncherData
 import dev.omalauncher.storage.PhoneFolders
 import dev.omalauncher.system.BackgroundSleeper
+import dev.omalauncher.system.ShortcutBindings
+import dev.omalauncher.system.WifiGuard
+import dev.omalauncher.system.WorkspaceSpawner
 
 class Runtime(
     private val context: Context,
@@ -186,7 +189,15 @@ class Runtime(
 
     val backgroundSleeper = BackgroundSleeper(context, scope)
 
+    val wifiGuard = WifiGuard(context, scope)
+
+    val shortcuts = ShortcutBindings(context)
+
     val terminalWindows = TerminalWindows(proot, scope)
+
+    val workspaces = WorkspaceSpawner(context, this, scope).also { ws ->
+        terminalWindows.onChanged = ws::publish
+    }
     private var started = false
     private var prepared = false
 
@@ -510,6 +521,8 @@ class Runtime(
         if (screens++ == 0) {
             proot.procShim.setActive(true)
             backgroundSleeper.onLauncherVisible()
+            wifiGuard.start()
+            workspaces.refreshProjects()
             launcherUpdates.check()
         }
         if (linux) scope.launch { updates.check() }
@@ -517,7 +530,10 @@ class Runtime(
 
     fun screenStopped() {
         screens = (screens - 1).coerceAtLeast(0)
-        if (screens == 0) proot.procShim.setActive(false)
+        if (screens == 0) {
+            proot.procShim.setActive(false)
+            wifiGuard.stop()
+        }
     }
 
     val appsListed get() = androidApps.listed && linuxApps.listed && widgets.allLoaded

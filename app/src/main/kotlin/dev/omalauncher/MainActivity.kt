@@ -192,6 +192,16 @@ class MainActivity : ComponentActivity() {
     @SuppressLint("RestrictedApi")
     override fun dispatchKeyEvent(event: KeyEvent): Boolean {
         if (event.action == KeyEvent.ACTION_DOWN) keyPressed(window.decorView)
+        if (event.action == KeyEvent.ACTION_DOWN && event.repeatCount == 0) {
+            if (SuperKey.isWindowCycleShortcut(event)) {
+                runtime.keyboard.releaseHeld()
+                if (runtime.workspaces.cycleWindows(null)) return true
+            }
+            SuperKey.customShortcutLetter(event)?.let { letter ->
+                runtime.keyboard.releaseHeld()
+                if (runtime.shortcuts.launch(letter, runtime)) return true
+            }
+        }
         if (SuperKey.isHomeShortcut(event, runtime.terminals.active != null) && event.action == KeyEvent.ACTION_DOWN && shortcut(event.keyCode)) return true
         if (event.keyCode != KeyEvent.KEYCODE_BACK && runtime.terminals.active != null && runtime.keyboard.handle(event)) return true
         if (movesFocus(event.keyCode) && event.action == KeyEvent.ACTION_DOWN) {
@@ -207,6 +217,7 @@ class MainActivity : ComponentActivity() {
 
     override fun onStart() {
         super.onStart()
+        runtime.workspaces.onNavigatePage = { page -> state.requestedPage = page }
         runtime.widgets.homeStarted()
         runtime.screenStarted()
         BrowserPages.started(true)
@@ -249,7 +260,10 @@ class MainActivity : ComponentActivity() {
                     state.openPull(runtime.panelOf(runtime.gestures.swipeDown) ?: return false)
                 }
             KeyEvent.KEYCODE_A -> state.promptRequest = PromptRequest.Type
-            KeyEvent.KEYCODE_F -> ImmersiveMode.toggle(this)
+            KeyEvent.KEYCODE_F -> {
+                ImmersiveMode.toggle(this)
+                runtime.workspaces.publish()
+            }
             in KeyEvent.KEYCODE_1..KeyEvent.KEYCODE_9 -> {
                 if (runtime.terminals.active != null) {
                     runtime.keyboard.releaseHeld()

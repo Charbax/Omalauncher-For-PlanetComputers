@@ -53,6 +53,42 @@ internal object SuperKey {
         keyCode == KeyEvent.KEYCODE_F &&
             ((metaState and KeyEvent.META_META_ON) != 0 || (isLeftCtrl(metaState) && (metaState and KeyEvent.META_SHIFT_ON) != 0))
 
+    fun isWindowCycleShortcut(
+        keyCode: Int,
+        metaState: Int,
+    ): Boolean = keyCode == KeyEvent.KEYCODE_TAB && ((metaState and KeyEvent.META_META_ON) != 0 || isLeftCtrl(metaState))
+
+    fun isZoomInShortcut(
+        keyCode: Int,
+        metaState: Int,
+    ): Boolean =
+        (keyCode == KeyEvent.KEYCODE_EQUALS || keyCode == KeyEvent.KEYCODE_PLUS || keyCode == KeyEvent.KEYCODE_NUMPAD_ADD) &&
+            ((metaState and KeyEvent.META_META_ON) != 0 || isLeftCtrl(metaState))
+
+    fun isZoomOutShortcut(
+        keyCode: Int,
+        metaState: Int,
+    ): Boolean =
+        (keyCode == KeyEvent.KEYCODE_MINUS || keyCode == KeyEvent.KEYCODE_NUMPAD_SUBTRACT) &&
+            ((metaState and KeyEvent.META_META_ON) != 0 || isLeftCtrl(metaState))
+
+    fun isZoomResetShortcut(
+        keyCode: Int,
+        metaState: Int,
+    ): Boolean =
+        (keyCode == KeyEvent.KEYCODE_0 || keyCode == KeyEvent.KEYCODE_NUMPAD_0) &&
+            ((metaState and KeyEvent.META_META_ON) != 0 || isLeftCtrl(metaState))
+
+    fun customShortcutLetter(
+        keyCode: Int,
+        metaState: Int,
+    ): Char? {
+        if (!isLeftCtrl(metaState) || (metaState and KeyEvent.META_SHIFT_ON) == 0) return null
+        if (keyCode !in KeyEvent.KEYCODE_A..KeyEvent.KEYCODE_Z) return null
+        val letter = ('A' + (keyCode - KeyEvent.KEYCODE_A))
+        return if (letter == 'F' || letter == 'W') null else letter
+    }
+
     fun isKeyboardShortcut(
         keyCode: Int,
         metaState: Int,
@@ -74,6 +110,16 @@ internal object SuperKey {
     fun isWindowWorkspaceShortcut(event: KeyEvent): Boolean = isWindowWorkspaceShortcut(event.keyCode, event.metaState)
 
     fun isWindowFullScreenShortcut(event: KeyEvent): Boolean = isWindowFullScreenShortcut(event.keyCode, event.metaState)
+
+    fun isWindowCycleShortcut(event: KeyEvent): Boolean = isWindowCycleShortcut(event.keyCode, event.metaState)
+
+    fun isZoomInShortcut(event: KeyEvent): Boolean = isZoomInShortcut(event.keyCode, event.metaState)
+
+    fun isZoomOutShortcut(event: KeyEvent): Boolean = isZoomOutShortcut(event.keyCode, event.metaState)
+
+    fun isZoomResetShortcut(event: KeyEvent): Boolean = isZoomResetShortcut(event.keyCode, event.metaState)
+
+    fun customShortcutLetter(event: KeyEvent): Char? = customShortcutLetter(event.keyCode, event.metaState)
 
     fun isKeyboardShortcut(event: KeyEvent): Boolean = isKeyboardShortcut(event.keyCode, event.metaState)
 }

@@ -116,6 +116,23 @@ fun BackgroundSleepScreen(
                     }
                 }
             }
+            if (runtime.wifiGuard.supported) {
+                item(key = "wifi-guard") {
+                    val guard = runtime.wifiGuard
+                    SwitchRow(
+                        title = stringResource(R.string.wifi_guard_title),
+                        status =
+                            if (guard.enabled) {
+                                stringResource(R.string.wifi_guard_on, guard.recoveryCount)
+                            } else {
+                                stringResource(R.string.wifi_guard_off)
+                            },
+                        on = guard.enabled,
+                        turnOn = { guard.updateEnabled(true) },
+                        turnOff = { guard.updateEnabled(false) },
+                    )
+                }
+            }
             item(key = "excluded-header") {
                 Column(Modifier.padding(top = 6.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                     BasicText(

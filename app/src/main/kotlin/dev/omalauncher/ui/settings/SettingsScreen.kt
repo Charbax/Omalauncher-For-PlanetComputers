@@ -94,6 +94,7 @@ fun SettingsScreen(
     onGestures: () -> Unit,
     onPermissions: () -> Unit,
     onBackgroundSleep: () -> Unit,
+    onShortcuts: () -> Unit,
     onComputers: () -> Unit,
     onHallOfFame: () -> Unit,
 ) {
@@ -176,6 +177,11 @@ fun SettingsScreen(
                         stringResource(R.string.settings_bg_sleep_off)
                     },
                     onBackgroundSleep,
+                ),
+                SettingsRow(
+                    R.string.settings_shortcuts,
+                    stringResource(R.string.settings_shortcuts_subtitle, runtime.shortcuts.bindings.size),
+                    onShortcuts,
                 ),
                 SettingsRow(R.string.settings_android, stringResource(R.string.settings_android_subtitle)) {
                     context.startActivity(Intent(Settings.ACTION_SETTINGS).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))

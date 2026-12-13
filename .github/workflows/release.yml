@@ -3,8 +3,7 @@ name: release
 # Builds a signed APK for a version tag (v0.4.0) and attaches it to a GitHub release.
 # The Play Store AAB is still built and uploaded locally with fastlane.
 on:
-  push:
-    tags: ['v*']
+  workflow_dispatch:
 
 permissions:
   contents: write

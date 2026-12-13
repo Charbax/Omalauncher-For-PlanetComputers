@@ -127,6 +127,32 @@ class NativeTerminalView(
 
     private var zoom = 1f
 
+    fun zoomIn() = stepZoom(1.15f)
+
+    fun zoomOut() = stepZoom(1f / 1.15f)
+
+    fun zoomReset() {
+        if (zoom == 1f) return
+        zoom = 1f
+        measureCells()
+        invalidate()
+    }
+
+    private fun stepZoom(factor: Float) {
+        val currentPx = (emPx * zoom).roundToInt()
+        val raw = (emPx * zoom * factor).roundToInt()
+        val nextPx =
+            when {
+                factor > 1f -> maxOf(raw, currentPx + 2)
+                else -> minOf(raw, currentPx - 2)
+            }.toFloat().coerceIn(MIN_EM_PX, MAX_EM_PX)
+        val nextZoom = nextPx / emPx
+        if (nextZoom == zoom) return
+        zoom = nextZoom
+        measureCells()
+        invalidate()
+    }
+
     private val keys = TerminalKeyboard()
 
     private val cells = Cells()

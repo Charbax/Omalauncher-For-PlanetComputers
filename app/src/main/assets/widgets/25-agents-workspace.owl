@@ -3,9 +3,10 @@ face "agents" {
   order: 1
   statusBar: false
   padding: 6
-  meta { description: "Full-screen coding agents workspace: shows 1 agent full-screen if only one is installed, or 2 agents side-by-side when 2+ are installed, with one-tap pane pickers and Waybar status strip."; version: "1.0"; license: "MIT"; category: "dev"; owl: 32 }
+  meta { description: "Full-screen coding agents workspace: 1 agent full-screen or 2 side-by-side, Waybar font zoom (A-/reset/A+), 1-click spawn into new workspace or window with project picker, live window switcher, and full-screen/sleep toggles."; version: "1.1"; license: "MIT"; category: "dev"; owl: 32 }
 
   source ag = android.agents
+  source ws = android.workspaces
   source sys = android.system every 10s
   source bat = android.battery
   source sl = android.sleep
@@ -14,10 +15,17 @@ face "agents" {
   state leftBin = "" persist
   state rightBin = "" persist
   state view = "split" persist
+  state fontSize = 12 persist
   state picking = ""
+  state spawnMode = "workspace" persist
+  state spawnDir = "" persist
 
   let list = ag.installed ?? []
   let n = len(list)
+  let projects = ws.projects ?? ["~"]
+  let activeDir = spawnDir != "" ? spawnDir : (ws.lastProject ?? "~")
+  let openWins = ws.windows ?? []
+  let openCount = ws.count ?? 0
   let leftIsShell = leftBin == "__shell__"
   let rightIsShell = rightBin == "__shell__"
   let left = leftIsShell ? null : (find(list, a => a.bin == leftBin) ?? (n > 0 ? list[0] : null))
@@ -41,15 +49,15 @@ face "agents" {
     Row {
       fill: width
       align: center
-      gap: 6
-      padding: [10, 4]
+      gap: 5
+      padding: [8, 4]
       background: alpha(background, 0.88)
       border: 1
       borderColor: border
       radius: 6 * corners
 
       Text { text: "1"; style: small; color: muted; padding: [4, 2]; onTap: launcher("page:1") }
-      Text { text: "2 agents"; style: small; color: accent; bold: true; padding: [6, 2]; background: alpha(accent, 0.16); radius: 4 * corners }
+      Text { text: "2 agents"; style: small; color: accent; bold: true; padding: [5, 2]; background: alpha(accent, 0.16); radius: 4 * corners }
       Text { text: "3"; style: small; color: muted; padding: [4, 2]; onTap: launcher("page:3") }
 
       if dual {
@@ -58,7 +66,7 @@ face "agents" {
           text: "split"
           style: small
           color: view == "split" ? green : muted
-          padding: [6, 2]
+          padding: [5, 2]
           background: view == "split" ? alpha(green, 0.16) : transparent
           radius: 4 * corners
           onTap: { haptic(); view = "split" }
@@ -67,7 +75,7 @@ face "agents" {
           text: leftName
           style: small
           color: view == "left" ? green : muted
-          padding: [6, 2]
+          padding: [5, 2]
           background: view == "left" ? alpha(green, 0.16) : transparent
           radius: 4 * corners
           maxLines: 1
@@ -77,7 +85,7 @@ face "agents" {
           text: rightName
           style: small
           color: view == "right" ? green : muted
-          padding: [6, 2]
+          padding: [5, 2]
           background: view == "right" ? alpha(green, 0.16) : transparent
           radius: 4 * corners
           maxLines: 1
@@ -87,29 +95,63 @@ face "agents" {
 
       Spacer { weight: 1 }
 
+      // Font size quick controls: A- / tap number to reset to 12 / A+
+      Text { text: "A-"; style: small; color: muted; padding: [4, 2]; onTap: { haptic(); fontSize = max(8, fontSize - 1) } }
+      Text { text: "${fontSize}"; style: small; color: fontSize == 12 ? muted : accent; padding: [3, 2]; onTap: { haptic(); fontSize = 12 } }
+      Text { text: "A+"; style: small; color: muted; padding: [4, 2]; onTap: { haptic(); fontSize = min(24, fontSize + 1) } }
+
+      Text { text: "|"; style: small; color: border }
+
       Text {
-        text: "+ agents"
+        text: "+ spawn"
         style: small
-        color: muted
-        padding: [4, 2]
-        onTap: { haptic(); launcher("agents") }
+        color: accent
+        padding: [5, 2]
+        background: alpha(accent, 0.14)
+        radius: 4 * corners
+        onTap: { haptic(); workspace("refresh"); picking = "spawn" }
       }
+
+      if openCount > 0 {
+        Text {
+          text: "⚡${openCount}"
+          style: small
+          color: green
+          padding: [5, 2]
+          background: alpha(green, 0.14)
+          radius: 4 * corners
+          onTap: { haptic(); workspace("cycle") }
+          onLongPress: { haptic(); picking = "windows" }
+        }
+      }
+
       Text {
-        text: sl.enabled ? "● sleep" : "○ sleep"
+        text: ws.fullscreen ? "fs" : "bars"
+        style: small
+        color: ws.fullscreen ? green : muted
+        padding: [5, 2]
+        background: ws.fullscreen ? alpha(green, 0.14) : transparent
+        radius: 4 * corners
+        onTap: { haptic(); workspace("fullscreen") }
+      }
+
+      Text {
+        text: sl.enabled ? "●" : "○"
         style: small
         color: sl.enabled ? green : muted
         padding: [4, 2]
         onTap: { haptic(); sleep("toggle") }
         onLongPress: { haptic(); launcher("sleep") }
       }
-      Text { text: "ram ${memPct}%"; style: small; color: muted }
-      Text { text: "bat ${batPct}%"; style: small; color: batPct <= 20 ? red : muted }
+
+      Text { text: "${memPct}%"; style: small; color: muted }
+      Text { text: "${batPct}%"; style: small; color: batPct <= 20 ? red : muted }
       Text { text: fmtTime(now, "HH:mm"); style: small; color: accent; bold: true }
     }
 
     // Pane picker popup for choosing which agent runs on left or right
     Popup {
-      visible: picking != ""
+      visible: picking == "left" || picking == "right"
       onDismiss: picking = ""
       gap: 2
       padding: [12, 8]
@@ -164,9 +206,117 @@ face "agents" {
       }
       Row {
         fill: width
+        gap: 12
         padding: [4, 6]
-        onTap: { haptic(); picking = ""; launcher("agents") }
-        Text { text: "+ install more coding agents…"; style: small; color: accent }
+        Text { text: "+ install agents"; style: small; color: accent; onTap: { haptic(); picking = ""; launcher("agents") } }
+        Text { text: "shortcuts"; style: small; color: muted; onTap: { haptic(); picking = ""; launcher("shortcuts") } }
+      }
+    }
+
+    // 1-click spawn popup: pick project folder + workspace vs full-screen window + agent
+    Popup {
+      visible: picking == "spawn"
+      onDismiss: picking = ""
+      gap: 6
+      padding: [12, 10]
+      Row {
+        fill: width
+        align: center
+        gap: 6
+        Text { text: "spawn in:"; style: label; weight: 1 }
+        Text {
+          text: "new workspace"
+          style: small
+          color: spawnMode == "workspace" ? green : muted
+          padding: [6, 3]
+          background: spawnMode == "workspace" ? alpha(green, 0.16) : alpha(surface, 0.6)
+          radius: 4 * corners
+          onTap: { haptic(); spawnMode = "workspace" }
+        }
+        Text {
+          text: "new window"
+          style: small
+          color: spawnMode == "window" ? green : muted
+          padding: [6, 3]
+          background: spawnMode == "window" ? alpha(green, 0.16) : alpha(surface, 0.6)
+          radius: 4 * corners
+          onTap: { haptic(); spawnMode = "window" }
+        }
+      }
+      Row {
+        fill: width
+        scroll: true
+        gap: 6
+        for dir in projects {
+          Text {
+            text: dir
+            style: small
+            color: activeDir == dir ? accent : muted
+            padding: [6, 3]
+            background: activeDir == dir ? alpha(accent, 0.16) : alpha(surface, 0.5)
+            radius: 4 * corners
+            onTap: { haptic(); spawnDir = dir; workspace("project", dir) }
+          }
+        }
+      }
+      for a in list {
+        Row {
+          fill: width
+          gap: 8
+          align: center
+          padding: [4, 6]
+          onTap: {
+            haptic()
+            picking = ""
+            if spawnMode == "workspace" {
+              workspace("spawn", a.bin, activeDir)
+            } else {
+              workspace("window", a.bin, activeDir)
+            }
+          }
+          Text { text: "+"; color: accent; bold: true }
+          Text { text: a.name; color: foreground; weight: 1; maxLines: 1 }
+          Text { text: a.bin; style: small; color: muted }
+        }
+      }
+      Row {
+        fill: width
+        gap: 8
+        align: center
+        padding: [4, 6]
+        onTap: {
+          haptic()
+          picking = ""
+          if spawnMode == "workspace" {
+            workspace("spawn", "__shell__", activeDir)
+          } else {
+            workspace("window", "__shell__", activeDir)
+          }
+        }
+        Text { text: "+"; color: green; bold: true }
+        Text { text: "bash terminal"; color: foreground; weight: 1 }
+        Text { text: activeDir; style: small; color: muted; maxLines: 1 }
+      }
+    }
+
+    // Running windows switcher popup (long-press ⚡N)
+    Popup {
+      visible: picking == "windows"
+      onDismiss: picking = ""
+      gap: 2
+      padding: [12, 8]
+      Text { text: "open agent & terminal windows (ctrl+tab)"; style: label; padding: [0, 4] }
+      for w in openWins {
+        Row {
+          fill: width
+          gap: 8
+          align: center
+          padding: [4, 6]
+          onTap: { haptic(); picking = ""; workspace("focus", w.id) }
+          Text { text: "●"; color: green }
+          Text { text: w.name; color: foreground; weight: 1; maxLines: 1 }
+          Text { text: w.agent != "" ? w.agent : "shell"; style: small; color: muted }
+        }
       }
     }
 
@@ -224,7 +374,7 @@ face "agents" {
 
           Terminal {
             command: leftCmd
-            fontSize: 12
+            fontSize: fontSize
             weight: 1
             fill: width
           }
@@ -263,7 +413,7 @@ face "agents" {
 
             Terminal {
               command: rightCmd
-              fontSize: 12
+              fontSize: fontSize
               weight: 1
               fill: width
             }

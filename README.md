@@ -25,7 +25,12 @@ A community fork of [SimonSchubert/omalauncher](https://github.com/SimonSchubert
   - **Swipe-down Control Center toggle** (`Left Ctrl + Down`)
   - **Settings › `background sleep`** — master toggle, auto-run on launch toggle, and a searchable **Keep awake** app exclusion list.
 - **Dynamic Coding Agents Workspace (Page 2 by default):** Full-screen Waybar-style `face` that automatically adapts to whichever coding agents you install — **1 agent full-screen** if you install one, or **2 agents side-by-side** when 2+ are installed, with one-tap pane pickers to swap which two agents appear (or switch either pane to `bash`).
-- **1-Click Upstream Updates:** Watches both this fork and upstream `SimonSchubert/omalauncher` releases and includes a GitHub Actions workflow to merge upstream updates, run tests & Lint, and publish signed APKs.
+- **Instant Terminal Font Zoom (Keyboard + Waybar):** Press **`Left Ctrl + =/+`** (bigger), **`Left Ctrl + -`** (smaller), and **`Left Ctrl + 0`** (reset to default) in any terminal or coding-agent window — plus **`A-` · `12` · `A+`** tap controls right on the Page 2 Waybar (tap the number to snap back to default size).
+- **1-Click `+ spawn` Multi-Agent Launcher & Project Folder Picker:** Tap **`+ spawn`** on the Waybar to pick a project folder (`~`, `~/Work/...`) and launch any installed coding agent or `bash` either into a **new dedicated full-screen workspace page** (with its own Waybar & `×` close button) or into a **new full-screen window**.
+- **Live Running Agent Switcher (`Left Ctrl + Tab` & Waybar `⚡N`):** Cycle directly between open coding-agent and terminal windows with **`Left Ctrl + Tab`** (or tap/long-press the live `⚡N` pill on the Waybar) without touching Android Recents.
+- **Custom Keyboard Shortcuts (`Settings › keyboard shortcuts`):** Bind **`Left Ctrl + Shift + <Letter>`** to launch any coding agent, terminal, or Android app directly (pre-configured defaults: `Ctrl+Shift+G` Antigravity, `Ctrl+Shift+X` Codex, `Ctrl+Shift+C` Claude Code, `Ctrl+Shift+N` Terminal — all editable).
+- **Waybar Full-Screen Button & Android 9 Wi-Fi Auto-Reconnect:** One-tap `fs`/`bars` button right on the Waybar alongside `Ctrl+F`, plus an optional **Wi-Fi Auto-Reconnect** guard on Android 9 (`Settings › background sleep`) to rescue Cosmo Communicator from MediaTek mesh disconnects automatically.
+- **1-Click & Daily Auto-Updating Fork:** GitHub Actions checks upstream `SimonSchubert/omalauncher` daily (or on demand), merges updates, runs tests & Lint, signs the APK with a persistent release key, and publishes public GitHub Releases (`v1.20.0.1`, `v1.21.0`, …) for seamless in-place updates on all devices.
 
 ---
 

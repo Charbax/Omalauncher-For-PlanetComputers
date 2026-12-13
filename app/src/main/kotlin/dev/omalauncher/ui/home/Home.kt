@@ -182,6 +182,7 @@ fun HomeScreen(
                 "drawer" -> state.open()
                 "settings" -> state.show()
                 "sleep" -> state.show(SettingsPage.BackgroundSleep)
+                "shortcuts" -> state.show(SettingsPage.Shortcuts)
                 "lock" -> if (runtime.gestures.canLock && !ScreenLock.lock()) state.show(SettingsPage.Permissions)
                 else ->
                     action.removePrefix("page:").takeIf { it != action }?.toIntOrNull()?.let {

@@ -33,7 +33,11 @@ class TerminalWindows(
         var onEnd: (() -> Unit)? = null
     }
 
-    private val open = HashMap<String, Window>()
+    private val open = LinkedHashMap<String, Window>()
+
+    var onChanged: (() -> Unit)? = null
+
+    val list: List<Window> get() = open.values.toList()
 
     /** Ids are per process, as WindowManager's handles: a Recents card from before a restart finds no window. */
     private val process = System.currentTimeMillis().toString(36)
@@ -44,7 +48,10 @@ class TerminalWindows(
         name: String,
         agent: Agent?,
         ownSize: Double?,
-    ): Window = Window("$process-${next++}", command, name, agent, ownSize).also { open[it.id] = it }
+    ): Window = Window("$process-${next++}", command, name, agent, ownSize).also {
+        open[it.id] = it
+        onChanged?.invoke()
+    }
 
     operator fun get(id: String?): Window? = open[id]
 
@@ -65,12 +72,14 @@ class TerminalWindows(
     fun close(window: Window) {
         open.remove(window.id)
         window.session?.close()
+        onChanged?.invoke()
     }
 
     private fun end(window: Window) {
         if (window.ended) return
         window.ended = true
         open.remove(window.id)
+        onChanged?.invoke()
         window.onEnd?.invoke() ?: window.session?.close()
     }
 

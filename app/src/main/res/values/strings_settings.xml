@@ -60,6 +60,23 @@
     <string name="bg_sleep_no_matches" tools:ignore="MissingTranslation">no matching apps</string>
     <string name="bg_sleep_keep_awake" tools:ignore="MissingTranslation">[keep awake]</string>
     <string name="bg_sleep_will_sleep" tools:ignore="MissingTranslation">[sleep]</string>
+    <string name="wifi_guard_title" tools:ignore="MissingTranslation">wi-fi auto-reconnect (android 9)</string>
+    <string name="wifi_guard_on" tools:ignore="MissingTranslation">on · rescues dropped mesh wi-fi (%1$d recoveries)</string>
+    <string name="wifi_guard_off" tools:ignore="MissingTranslation">off · android manages wi-fi reconnects</string>
+
+    <string name="settings_shortcuts" tools:ignore="MissingTranslation">keyboard shortcuts</string>
+    <string name="settings_shortcuts_subtitle" tools:ignore="MissingTranslation">%1$d custom Ctrl+Shift bindings · zoom &amp; window cycling</string>
+    <string name="shortcuts_title" tools:ignore="MissingTranslation">keyboard shortcuts</string>
+    <string name="shortcuts_builtin_title" tools:ignore="MissingTranslation">built-in hardware keyboard shortcuts</string>
+    <string name="shortcuts_builtin_list" tools:ignore="MissingTranslation">Ctrl+1..9 workspaces · Ctrl+F full screen · Ctrl+Tab cycle open agent windows · Ctrl +/-/0 terminal font zoom · Ctrl+T terminal · Ctrl+D drawer · Ctrl+Esc leave tile</string>
+    <string name="shortcuts_custom_title" tools:ignore="MissingTranslation">custom Ctrl+Shift shortcuts</string>
+    <string name="shortcuts_reset" tools:ignore="MissingTranslation">reset defaults</string>
+    <string name="shortcuts_empty" tools:ignore="MissingTranslation">no custom shortcuts yet — pick a key below</string>
+    <string name="shortcuts_remove" tools:ignore="MissingTranslation">remove</string>
+    <string name="shortcuts_combo" tools:ignore="MissingTranslation">Left Ctrl + Shift + %1$s</string>
+    <string name="shortcuts_pick_key" tools:ignore="MissingTranslation">add or replace shortcut (pick a key)</string>
+    <string name="shortcuts_pick_target" tools:ignore="MissingTranslation">choose app or agent for Left Ctrl + Shift + %1$s:</string>
+    <string name="shortcuts_bind" tools:ignore="MissingTranslation">[bind]</string>
 
     <!-- The permissions screen (ui/settings/PermissionsScreen.kt). Its rows reuse settings_local_network. -->
     <string name="permissions_title">permissions</string>

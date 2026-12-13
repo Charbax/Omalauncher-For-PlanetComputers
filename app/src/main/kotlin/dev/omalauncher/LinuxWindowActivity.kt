@@ -253,8 +253,38 @@ class LinuxWindowActivity : InstantActivity() {
             if (event.repeatCount == 0) {
                 runtime.keyboard.releaseHeld()
                 ImmersiveMode.toggle(this)
+                runtime.workspaces.publish()
             }
             return true
+        }
+        if (SuperKey.isWindowCycleShortcut(event) && event.action == KeyEvent.ACTION_DOWN) {
+            if (event.repeatCount == 0) {
+                runtime.keyboard.releaseHeld()
+                runtime.workspaces.cycleWindows(terminal?.id ?: window?.let(runtime.wm::handleOf))
+            }
+            return true
+        }
+        if (event.action == KeyEvent.ACTION_DOWN && event.repeatCount == 0) {
+            SuperKey.customShortcutLetter(event)?.let { letter ->
+                runtime.keyboard.releaseHeld()
+                if (runtime.shortcuts.launch(letter, runtime)) return true
+            }
+        }
+        if (terminal != null && event.action == KeyEvent.ACTION_DOWN) {
+            when {
+                SuperKey.isZoomInShortcut(event) -> {
+                    terminalView?.zoomIn()
+                    return true
+                }
+                SuperKey.isZoomOutShortcut(event) -> {
+                    terminalView?.zoomOut()
+                    return true
+                }
+                SuperKey.isZoomResetShortcut(event) -> {
+                    terminalView?.zoomReset()
+                    return true
+                }
+            }
         }
         if (SuperKey.isWindowWorkspaceShortcut(event) && event.action == KeyEvent.ACTION_DOWN) {
             if (event.repeatCount == 0) {
