@@ -5,7 +5,7 @@ A community fork of [SimonSchubert/omalauncher](https://github.com/SimonSchubert
 > **Download the latest signed APK:** [**GitHub Releases →**](https://github.com/Charbax/Omalauncher-For-PlanetComputers/releases/latest)
 > *(Install directly on your Cosmo Communicator or Astro Slide 5G — no Google Play required. Future releases notify you inside **Settings › System Updates** for easy in-place updates.)*
 
-<!-- Photo placeholder: add art/planet-devices.jpg showing Cosmo Communicator next to Astro Slide 5G running Omalauncher -->
+<img width="4096" height="3072" alt="IMG_20261213_112951" src="https://github.com/user-attachments/assets/5f74d24e-ded6-4b95-8a58-aa58586f1f44" />
 
 ## What's added in this Planet Computers fork
 
