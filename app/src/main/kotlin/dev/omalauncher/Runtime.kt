@@ -97,6 +97,7 @@ import dev.omalauncher.apps.androidShortcutKey
 import dev.omalauncher.linux.LinuxAppCatalog
 import dev.omalauncher.storage.LauncherData
 import dev.omalauncher.storage.PhoneFolders
+import dev.omalauncher.system.BackgroundSleeper
 
 class Runtime(
     private val context: Context,
@@ -182,6 +183,8 @@ class Runtime(
 
     private val scope =
         CoroutineScope(SupervisorJob() + Dispatchers.Main + CoroutineExceptionHandler { _, e -> Log.e(TAG, "background job failed", e) })
+
+    val backgroundSleeper = BackgroundSleeper(context, scope)
 
     val terminalWindows = TerminalWindows(proot, scope)
     private var started = false
@@ -504,7 +507,11 @@ class Runtime(
     private var screens = 0
 
     fun screenStarted() {
-        if (screens++ == 0) proot.procShim.setActive(true)
+        if (screens++ == 0) {
+            proot.procShim.setActive(true)
+            backgroundSleeper.onLauncherVisible()
+            launcherUpdates.check()
+        }
         if (linux) scope.launch { updates.check() }
     }
 

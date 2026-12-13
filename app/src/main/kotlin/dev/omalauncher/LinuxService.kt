@@ -8,6 +8,7 @@ import android.content.Context
 import android.content.Intent
 import android.content.pm.ServiceInfo
 import android.content.res.Resources
+import android.os.Build
 import android.os.IBinder
 import dev.omalauncher.linux.LinuxState
 import kotlinx.coroutines.CoroutineScope
@@ -35,7 +36,12 @@ class LinuxService : Service() {
         val nm = getSystemService(NotificationManager::class.java)
         nm.createNotificationChannel(NotificationChannel(CHANNEL, getString(R.string.linux_notification_channel), NotificationManager.IMPORTANCE_LOW))
         val state = (application as App).runtime.bootstrap.state
-        startForeground(1, notification(state.value), ServiceInfo.FOREGROUND_SERVICE_TYPE_SPECIAL_USE)
+        val notif = notification(state.value)
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+            startForeground(1, notif, ServiceInfo.FOREGROUND_SERVICE_TYPE_SPECIAL_USE)
+        } else {
+            startForeground(1, notif)
+        }
         pending = (pending - 1).coerceAtLeast(0)
         if (!wanted) {
             if (pending == 0) stopSelf()

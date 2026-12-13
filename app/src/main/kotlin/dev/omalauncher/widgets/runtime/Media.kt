@@ -282,7 +282,7 @@ class Media(
             "previous" -> t.skipToPrevious()
             // A session that can't seek ignores it.
             "seek" -> value?.num()?.takeIf { it.isFinite() }?.let { t.seekTo((it.coerceAtLeast(0.0) * 1000).toLong()) }
-            "speed" -> value?.num()?.takeIf { it.isFinite() && it > 0 }?.let { t.setPlaybackSpeed(it.toFloat()) }
+            "speed" -> if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) value?.num()?.takeIf { it.isFinite() && it > 0 }?.let { t.setPlaybackSpeed(it.toFloat()) }
             // Players swap buttons (like and unlike) between reading the list and the tap.
             "action" -> s?.customActions?.firstOrNull { it.action == value.textOrNull() }?.let { t.sendCustomAction(it, null) }
             "open" -> open(c)

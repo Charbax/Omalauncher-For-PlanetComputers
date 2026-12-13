@@ -7,9 +7,11 @@ import android.graphics.Picture
 import android.graphics.RenderNode
 import android.graphics.drawable.AnimatedImageDrawable
 import android.graphics.drawable.Drawable
+import android.os.Build
 import android.os.Handler
 import android.os.Looper
 import androidx.annotation.MainThread
+import androidx.annotation.RequiresApi
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.ColorFilter
@@ -32,7 +34,18 @@ sealed interface WidgetImage {
     data class Raster(val bitmap: ImageBitmap) : WidgetImage
 
     class Vector(val picture: Picture) : WidgetImage {
-        private val recorded by lazy { RenderNode("svg").apply { setPosition(0, 0, picture.width, picture.height) } }
+        private var holder: Any? = null
+
+        @RequiresApi(Build.VERSION_CODES.Q)
+        fun drawTo(canvas: Canvas) {
+            val cache = (holder as? SvgNode) ?: SvgNode(picture).also { holder = it }
+            canvas.drawRenderNode(cache.node)
+        }
+    }
+
+    @RequiresApi(Build.VERSION_CODES.Q)
+    private class SvgNode(private val picture: Picture) {
+        private val recorded = RenderNode("svg").apply { setPosition(0, 0, picture.width, picture.height) }
 
         val node: RenderNode
             get() =
@@ -226,7 +239,7 @@ fun drawPicture(
         }
     canvas.translate(x, y)
     canvas.scale(w / picture.width, h / picture.height)
-    if (canvas.isHardwareAccelerated) canvas.drawRenderNode(image.node) else canvas.drawPicture(picture)
+    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q && canvas.isHardwareAccelerated) image.drawTo(canvas) else canvas.drawPicture(picture)
     canvas.restoreToCount(save)
 }
 

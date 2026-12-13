@@ -4,7 +4,9 @@ import android.graphics.Typeface
 import android.graphics.fonts.Font
 import android.graphics.fonts.FontFamily
 import android.graphics.fonts.FontStyle
+import android.os.Build
 import android.util.Log
+import androidx.annotation.RequiresApi
 import androidx.annotation.WorkerThread
 import dev.omalauncher.linux.Proot
 import dev.omalauncher.linux.run
@@ -56,57 +58,88 @@ class TerminalFaces(
             runCatching { proot.run(script(family)) { line -> files += line.trim() } }.onFailure { Log.w(TAG, "can't ask fontconfig", it) }
             if (files.size < 4) return Fallback
             val (regular, bold, italic, boldItalic) = files.take(4).map { it.takeIf(String::isNotEmpty)?.let(proot::hostFile) }
-            val base = regular?.let(::font) ?: return Fallback
-            val own = setOf(regular, bold, italic, boldItalic)
-            val fallbacks =
-                files
-                    .drop(4)
-                    .asSequence()
-                    .filter { it.isNotEmpty() }
-                    .map(proot::hostFile)
-                    .filter { it !in own }
-                    .distinct()
-                    .take(FALLBACKS)
-                    .mapNotNull { file -> font(file)?.let { FontFamily.Builder(it).build() } }
-                    .toList()
-            fun face(
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+                return Api29.load(proot, family, files, regular, bold, italic, boldItalic)
+            }
+            val base = regular?.let { runCatching { Typeface.createFromFile(it) }.getOrNull() } ?: return Fallback
+            fun legacy(
                 file: File?,
-                weight: Int,
-                slant: Int,
+                style: Int,
             ): Typeface {
-                val style = FontStyle(weight, slant)
-                // Android makes the regular one bold or slanted itself.
-                val own = file?.takeIf { it != regular }?.let { font(it, weight, slant) }
-                val fonts = FontFamily.Builder(base)
-                if (own != null) runCatching { fonts.addFont(own) }
-                return runCatching {
-                    val builder = Typeface.CustomFallbackBuilder(fonts.build()).setStyle(style).setSystemFallback("monospace")
-                    fallbacks.forEach(builder::addCustomFallback)
-                    builder.build()
-                }.getOrElse {
-                    Log.w(TAG, "can't build $family", it)
-                    Typeface.MONOSPACE
-                }
+                val own = file?.takeIf { it != regular }?.let { runCatching { Typeface.createFromFile(it) }.getOrNull() }
+                return own ?: Typeface.create(base, style)
             }
             return TerminalFaces(
-                face(null, FontStyle.FONT_WEIGHT_NORMAL, FontStyle.FONT_SLANT_UPRIGHT),
-                face(bold, FontStyle.FONT_WEIGHT_BOLD, FontStyle.FONT_SLANT_UPRIGHT),
-                face(italic, FontStyle.FONT_WEIGHT_NORMAL, FontStyle.FONT_SLANT_ITALIC),
-                face(boldItalic, FontStyle.FONT_WEIGHT_BOLD, FontStyle.FONT_SLANT_ITALIC),
+                base,
+                legacy(bold, Typeface.BOLD),
+                legacy(italic, Typeface.ITALIC),
+                legacy(boldItalic, Typeface.BOLD_ITALIC),
             )
         }
 
-        private fun font(
-            file: File,
-            weight: Int? = null,
-            slant: Int? = null,
-        ): Font? =
-            runCatching {
-                Font.Builder(file).apply {
-                    weight?.let(::setWeight)
-                    slant?.let(::setSlant)
-                }.build()
-            }.onFailure { Log.w(TAG, "can't read $file", it) }.getOrNull()
+        @RequiresApi(Build.VERSION_CODES.Q)
+        private object Api29 {
+            fun load(
+                proot: Proot,
+                family: String,
+                files: List<String>,
+                regular: File?,
+                bold: File?,
+                italic: File?,
+                boldItalic: File?,
+            ): TerminalFaces {
+                val base = regular?.let(::font) ?: return Fallback
+                val own = setOf(regular, bold, italic, boldItalic)
+                val fallbacks =
+                    files
+                        .drop(4)
+                        .asSequence()
+                        .filter { it.isNotEmpty() }
+                        .map(proot::hostFile)
+                        .filter { it !in own }
+                        .distinct()
+                        .take(FALLBACKS)
+                        .mapNotNull { file -> font(file)?.let { FontFamily.Builder(it).build() } }
+                        .toList()
+                fun face(
+                    file: File?,
+                    weight: Int,
+                    slant: Int,
+                ): Typeface {
+                    val style = FontStyle(weight, slant)
+                    // Android makes the regular one bold or slanted itself.
+                    val ownFace = file?.takeIf { it != regular }?.let { font(it, weight, slant) }
+                    val fonts = FontFamily.Builder(base)
+                    if (ownFace != null) runCatching { fonts.addFont(ownFace) }
+                    return runCatching {
+                        val builder = Typeface.CustomFallbackBuilder(fonts.build()).setStyle(style).setSystemFallback("monospace")
+                        fallbacks.forEach(builder::addCustomFallback)
+                        builder.build()
+                    }.getOrElse {
+                        Log.w(TAG, "can't build $family", it)
+                        Typeface.MONOSPACE
+                    }
+                }
+                return TerminalFaces(
+                    face(null, FontStyle.FONT_WEIGHT_NORMAL, FontStyle.FONT_SLANT_UPRIGHT),
+                    face(bold, FontStyle.FONT_WEIGHT_BOLD, FontStyle.FONT_SLANT_UPRIGHT),
+                    face(italic, FontStyle.FONT_WEIGHT_NORMAL, FontStyle.FONT_SLANT_ITALIC),
+                    face(boldItalic, FontStyle.FONT_WEIGHT_BOLD, FontStyle.FONT_SLANT_ITALIC),
+                )
+            }
+
+            private fun font(
+                file: File,
+                weight: Int? = null,
+                slant: Int? = null,
+            ): Font? =
+                runCatching {
+                    Font.Builder(file).apply {
+                        weight?.let(::setWeight)
+                        slant?.let(::setSlant)
+                    }.build()
+                }.onFailure { Log.w(TAG, "can't read $file", it) }.getOrNull()
+        }
     }
 }
 

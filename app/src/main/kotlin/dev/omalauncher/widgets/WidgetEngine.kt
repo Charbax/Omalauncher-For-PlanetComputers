@@ -8,6 +8,7 @@ import android.content.ComponentCallbacks
 import android.content.Context
 import android.content.res.Configuration
 import android.os.FileObserver
+import dev.omalauncher.system.observeDir
 import android.util.Log
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
@@ -535,47 +536,32 @@ class WidgetEngine(
             }
             // owl-check asks for a new preview by writing the file's hash to <file>.want, and takes the preview that's there once that's gone.
             checkObserver =
-                object : FileObserver(checkDir, CLOSE_WRITE or MOVED_TO) {
-                    override fun onEvent(
-                        event: Int,
-                        path: String?,
-                    ) {
-                        if (path != null && path.endsWith(".themes") && BuildConfig.DEBUG) {
-                            val file = File(checkDir, path)
-                            val screens = runCatching { file.readLines() }.getOrDefault(emptyList()).map { it.substringBefore('#').trim() }.filter { it.isNotEmpty() }
-                            file.delete()
-                            scope.launch { previewThemes(path.removeSuffix(".themes"), screens) }
-                            return
-                        }
-                        if (path == null || !path.endsWith(".want")) return
-                        val want = File(checkDir, path)
-                        val hash = runCatching { want.readText().trim() }.getOrNull()
-                        val name = path.removeSuffix(".want")
-                        scope.launch {
-                            home.settle()
-                            if (hash != null && hashes[name] == hash) renewPreview(name, hash)
-                            withContext(Dispatchers.IO) { want.delete() }
-                        }
+                observeDir(checkDir, FileObserver.CLOSE_WRITE or FileObserver.MOVED_TO) { _, path ->
+                    if (path != null && path.endsWith(".themes") && BuildConfig.DEBUG) {
+                        val file = File(checkDir, path)
+                        val screens = runCatching { file.readLines() }.getOrDefault(emptyList()).map { it.substringBefore('#').trim() }.filter { it.isNotEmpty() }
+                        file.delete()
+                        scope.launch { previewThemes(path.removeSuffix(".themes"), screens) }
+                        return@observeDir
+                    }
+                    if (path == null || !path.endsWith(".want")) return@observeDir
+                    val want = File(checkDir, path)
+                    val hash = runCatching { want.readText().trim() }.getOrNull()
+                    val name = path.removeSuffix(".want")
+                    scope.launch {
+                        home.settle()
+                        if (hash != null && hashes[name] == hash) renewPreview(name, hash)
+                        withContext(Dispatchers.IO) { want.delete() }
                     }
                 }.also { it.startWatching() }
             launch { for (name in previewQueue) preview(name) }
             inboxObserver =
-                object : FileObserver(inboxDir, CLOSE_WRITE or MOVED_TO) {
-                    override fun onEvent(
-                        event: Int,
-                        path: String?,
-                    ) {
-                        if (path != null && path.endsWith(".req")) scope.launch { receive(path.removeSuffix(".req")) }
-                    }
+                observeDir(inboxDir, FileObserver.CLOSE_WRITE or FileObserver.MOVED_TO) { _, path ->
+                    if (path != null && path.endsWith(".req")) scope.launch { receive(path.removeSuffix(".req")) }
                 }.also { it.startWatching() }
             observer =
-                object : FileObserver(dir, CLOSE_WRITE or MOVED_TO or MOVED_FROM or DELETE or CREATE) {
-                    override fun onEvent(
-                        event: Int,
-                        path: String?,
-                    ) {
-                        if (path != null && path.endsWith(".owl")) changes.trySend(true)
-                    }
+                observeDir(dir, FileObserver.CLOSE_WRITE or FileObserver.MOVED_TO or FileObserver.MOVED_FROM or FileObserver.DELETE or FileObserver.CREATE) { _, path ->
+                    if (path != null && path.endsWith(".owl")) changes.trySend(true)
                 }.also { it.startWatching() }
             launch {
                 snapshotFlow { loaded }.first { it }

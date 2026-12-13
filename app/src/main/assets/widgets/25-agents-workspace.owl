@@ -1,0 +1,277 @@
+face "agents" {
+  page: 2
+  order: 1
+  statusBar: false
+  padding: 6
+  meta { description: "Full-screen coding agents workspace: shows 1 agent full-screen if only one is installed, or 2 agents side-by-side when 2+ are installed, with one-tap pane pickers and Waybar status strip."; version: "1.0"; license: "MIT"; category: "dev"; owl: 32 }
+
+  source ag = android.agents
+  source sys = android.system every 10s
+  source bat = android.battery
+  source sl = android.sleep
+  source now = clock every 30s
+
+  state leftBin = "" persist
+  state rightBin = "" persist
+  state view = "split" persist
+  state picking = ""
+
+  let list = ag.installed ?? []
+  let n = len(list)
+  let leftIsShell = leftBin == "__shell__"
+  let rightIsShell = rightBin == "__shell__"
+  let left = leftIsShell ? null : (find(list, a => a.bin == leftBin) ?? (n > 0 ? list[0] : null))
+  let fallbackRight = find(list, a => left == null || a.bin != left.bin) ?? (n > 1 ? list[1] : null)
+  let right = rightIsShell ? null : (find(list, a => a.bin == rightBin) ?? fallbackRight)
+  let dual = n >= 2 || (n >= 1 && rightIsShell)
+  let showLeft = !dual || view != "right"
+  let showRight = dual && view != "left"
+  let leftName = leftIsShell ? "bash" : (left != null ? left.name : "bash")
+  let rightName = rightIsShell ? "bash" : (right != null ? right.name : "bash")
+  let leftCmd = left != null ? "${left.command}; exec bash" : "exec bash"
+  let rightCmd = right != null ? "${right.command}; exec bash" : "exec bash"
+  let memPct = sys.memory.total > 0 ? round(sys.memory.used * 100 / sys.memory.total) : 0
+  let batPct = bat.level ?? 0
+
+  Column {
+    fill: true
+    gap: 6
+
+    // Waybar-style top strip
+    Row {
+      fill: width
+      align: center
+      gap: 6
+      padding: [10, 4]
+      background: alpha(background, 0.88)
+      border: 1
+      borderColor: border
+      radius: 6 * corners
+
+      Text { text: "1"; style: small; color: muted; padding: [4, 2]; onTap: launcher("page:1") }
+      Text { text: "2 agents"; style: small; color: accent; bold: true; padding: [6, 2]; background: alpha(accent, 0.16); radius: 4 * corners }
+      Text { text: "3"; style: small; color: muted; padding: [4, 2]; onTap: launcher("page:3") }
+
+      if dual {
+        Text { text: "|"; style: small; color: border }
+        Text {
+          text: "split"
+          style: small
+          color: view == "split" ? green : muted
+          padding: [6, 2]
+          background: view == "split" ? alpha(green, 0.16) : transparent
+          radius: 4 * corners
+          onTap: { haptic(); view = "split" }
+        }
+        Text {
+          text: leftName
+          style: small
+          color: view == "left" ? green : muted
+          padding: [6, 2]
+          background: view == "left" ? alpha(green, 0.16) : transparent
+          radius: 4 * corners
+          maxLines: 1
+          onTap: { haptic(); view = "left" }
+        }
+        Text {
+          text: rightName
+          style: small
+          color: view == "right" ? green : muted
+          padding: [6, 2]
+          background: view == "right" ? alpha(green, 0.16) : transparent
+          radius: 4 * corners
+          maxLines: 1
+          onTap: { haptic(); view = "right" }
+        }
+      }
+
+      Spacer { weight: 1 }
+
+      Text {
+        text: "+ agents"
+        style: small
+        color: muted
+        padding: [4, 2]
+        onTap: { haptic(); launcher("agents") }
+      }
+      Text {
+        text: sl.enabled ? "● sleep" : "○ sleep"
+        style: small
+        color: sl.enabled ? green : muted
+        padding: [4, 2]
+        onTap: { haptic(); sleep("toggle") }
+        onLongPress: { haptic(); launcher("sleep") }
+      }
+      Text { text: "ram ${memPct}%"; style: small; color: muted }
+      Text { text: "bat ${batPct}%"; style: small; color: batPct <= 20 ? red : muted }
+      Text { text: fmtTime(now, "HH:mm"); style: small; color: accent; bold: true }
+    }
+
+    // Pane picker popup for choosing which agent runs on left or right
+    Popup {
+      visible: picking != ""
+      onDismiss: picking = ""
+      gap: 2
+      padding: [12, 8]
+      Text {
+        text: picking == "left" ? "left pane agent" : "right pane agent"
+        style: label
+        padding: [0, 4]
+      }
+      for a in list {
+        Row {
+          fill: width
+          gap: 8
+          align: center
+          padding: [4, 6]
+          onTap: {
+            haptic()
+            if picking == "left" {
+              leftBin = a.bin
+            } else {
+              rightBin = a.bin
+            }
+            picking = ""
+          }
+          Text {
+            text: (picking == "left" ? (left != null && left.bin == a.bin) : (right != null && right.bin == a.bin)) ? "●" : "○"
+            color: (picking == "left" ? (left != null && left.bin == a.bin) : (right != null && right.bin == a.bin)) ? green : muted
+          }
+          Text { text: a.name; color: foreground; weight: 1; maxLines: 1 }
+          Text { text: a.bin; style: small; color: muted }
+        }
+      }
+      Row {
+        fill: width
+        gap: 8
+        align: center
+        padding: [4, 6]
+        onTap: {
+          haptic()
+          if picking == "left" {
+            leftBin = "__shell__"
+          } else {
+            rightBin = "__shell__"
+          }
+          picking = ""
+        }
+        Text {
+          text: (picking == "left" ? leftIsShell : rightIsShell) ? "●" : "○"
+          color: (picking == "left" ? leftIsShell : rightIsShell) ? green : muted
+        }
+        Text { text: "bash shell"; color: foreground; weight: 1 }
+        Text { text: "bash"; style: small; color: muted }
+      }
+      Row {
+        fill: width
+        padding: [4, 6]
+        onTap: { haptic(); picking = ""; launcher("agents") }
+        Text { text: "+ install more coding agents…"; style: small; color: accent }
+      }
+    }
+
+    if n == 0 {
+      Column {
+        fill: width
+        weight: 1
+        gap: 10
+        align: center
+        justify: center
+        background: alpha(background, 0.9)
+        border: 1
+        borderColor: border
+        radius: 6 * corners
+        padding: 20
+        Text { text: "no coding agents installed yet"; color: foreground; bold: true }
+        Text { text: "install 1 agent for full-screen mode, or 2+ agents for automatic side-by-side tiling"; style: small; color: muted; align: center }
+        Button { text: "install coding agents"; color: accent; onTap: { haptic(); launcher("agents") } }
+      }
+    } else {
+      Row {
+        fill: width
+        weight: 1
+        gap: 6
+
+        // Left / single pane
+        Column {
+          visible: showLeft
+          weight: 1
+          fill: height
+          background: alpha(background, 0.94)
+          border: 1
+          borderColor: accent
+          radius: 6 * corners
+          clip: true
+
+          Row {
+            fill: width
+            align: center
+            gap: 6
+            padding: [8, 3]
+            background: alpha(surface, 0.72)
+            Text { text: "●"; style: small; color: green }
+            Text {
+              text: "${leftName} ▾"
+              style: small
+              color: foreground
+              bold: true
+              maxLines: 1
+              onTap: { haptic(); picking = "left" }
+            }
+            Spacer { weight: 1 }
+            Text { text: "ctrl+esc to leave"; style: small; color: muted; maxLines: 1 }
+          }
+
+          Terminal {
+            command: leftCmd
+            fontSize: 12
+            weight: 1
+            fill: width
+          }
+        }
+
+        // Right pane (auto-shown when 2+ agents are installed)
+        if dual {
+          Column {
+            visible: showRight
+            weight: 1
+            fill: height
+            background: alpha(background, 0.94)
+            border: 1
+            borderColor: border
+            radius: 6 * corners
+            clip: true
+
+            Row {
+              fill: width
+              align: center
+              gap: 6
+              padding: [8, 3]
+              background: alpha(surface, 0.72)
+              Text { text: "●"; style: small; color: accent }
+              Text {
+                text: "${rightName} ▾"
+                style: small
+                color: foreground
+                bold: true
+                maxLines: 1
+                onTap: { haptic(); picking = "right" }
+              }
+              Spacer { weight: 1 }
+              Text { text: "tap name to switch"; style: small; color: muted; maxLines: 1 }
+            }
+
+            Terminal {
+              command: rightCmd
+              fontSize: 12
+              weight: 1
+              fill: width
+            }
+          }
+        }
+      }
+    }
+
+    Spacer { height: screenInset }
+  }
+}

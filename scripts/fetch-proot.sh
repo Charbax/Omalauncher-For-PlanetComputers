@@ -91,7 +91,7 @@ Checking for HAVE_INCOHERENT_MMAP: OK
 Checking getconf large file support flags work: OK
 EOF
 (cd "$WORK/talloc-$TALLOC" &&
-  CC="$TC/aarch64-linux-android29-clang" AR="$TC/llvm-ar" CFLAGS="$CFLAGS" LDFLAGS="$LDFLAGS" \
+  CC="$TC/aarch64-linux-android28-clang" AR="$TC/llvm-ar" CFLAGS="$CFLAGS" LDFLAGS="$LDFLAGS" \
     ./configure --prefix=/unused --disable-rpath --disable-python --cross-compile --cross-answers=cross-answers.txt &&
   make -j"$(getconf _NPROCESSORS_ONLN)") >>"$WORK/build.log" 2>&1 || { tail -30 "$WORK/build.log" >&2; exit 1; }
 cp "$WORK/talloc-$TALLOC/talloc.h" "$DEPS/include/"
@@ -114,7 +114,7 @@ build() {
     LDFLAGS="-L$DEPS/lib $LDFLAGS" \
     PROOT_UNBUNDLE_LOADER=/unused \
     make -C "$SRC/src" -j"$(getconf _NPROCESSORS_ONLN)" PROOT_WITH_LIBANDROID_SHMEM=true \
-    CC="$TC/aarch64-linux-android29-clang" LD="$TC/aarch64-linux-android29-clang" \
+    CC="$TC/aarch64-linux-android28-clang" LD="$TC/aarch64-linux-android28-clang" \
     STRIP="$TC/llvm-strip" OBJCOPY="$TC/llvm-objcopy" OBJDUMP="$TC/llvm-objdump" \
     "$@" >>"$WORK/build.log" 2>&1 || { tail -30 "$WORK/build.log" >&2; exit 1; }
 }

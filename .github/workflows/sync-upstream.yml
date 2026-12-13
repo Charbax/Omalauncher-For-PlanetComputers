@@ -1,0 +1,144 @@
+name: sync-upstream-and-release
+
+on:
+  workflow_dispatch:
+    inputs:
+      force_release:
+        description: "Build and publish a release even if already up to date with upstream"
+        required: false
+        default: "false"
+        type: boolean
+
+permissions:
+  contents: write
+  issues: write
+  id-token: write
+  attestations: write
+
+jobs:
+  sync-and-build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: planet
+          fetch-depth: 0
+
+      - name: Configure git
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+
+      - name: Fetch and merge upstream Omalauncher
+        id: merge
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          git remote add upstream https://github.com/SimonSchubert/omalauncher.git || true
+          git fetch upstream main --tags
+          upstream_sha=$(git rev-parse upstream/main)
+          if git merge-base --is-ancestor "$upstream_sha" HEAD; then
+            echo "changed=false" >> "$GITHUB_OUTPUT"
+          else
+            if git merge --no-edit upstream/main; then
+              echo "changed=true" >> "$GITHUB_OUTPUT"
+            else
+              conflicts=$(git diff --name-only --diff-filter=U | tr '\n' ' ')
+              git merge --abort || true
+              gh issue create \
+                --title "Upstream merge conflict with SimonSchubert/omalauncher" \
+                --body "Automatic merge of \`upstream/main\` (\`$upstream_sha\`) encountered conflicts in: \`$conflicts\`. Resolve locally (or with Antigravity) and push to \`planet\`."
+              echo "Merge conflict in: $conflicts" >&2
+              exit 1
+            fi
+          fi
+          name=$(sed -n 's/^ *versionName = "\(.*\)"/\1/p' app/build.gradle.kts)
+          echo "version=$name" >> "$GITHUB_OUTPUT"
+          echo "tag=v$name" >> "$GITHUB_OUTPUT"
+
+      - name: Check if release already exists
+        id: relcheck
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          tag="${{ steps.merge.outputs.tag }}"
+          if gh release view "$tag" >/dev/null 2>&1 && [ "${{ inputs.force_release }}" != "true" ] && [ "${{ steps.merge.outputs.changed }}" != "true" ]; then
+            echo "skip=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "skip=false" >> "$GITHUB_OUTPUT"
+          fi
+
+      - uses: actions/setup-java@v6
+        if: steps.relcheck.outputs.skip == 'false'
+        with:
+          distribution: temurin
+          java-version: 25
+
+      - uses: gradle/actions/setup-gradle@v6
+        if: steps.relcheck.outputs.skip == 'false'
+
+      - name: Fetch proot
+        if: steps.relcheck.outputs.skip == 'false'
+        run: |
+          sudo apt-get update -q && sudo apt-get install -yq libarchive-tools
+          ndk=$(sed -n 's/^NDK_VERSION=//p' scripts/fetch-proot.sh)
+          [ -d "$ANDROID_HOME/ndk/$ndk" ] || yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --install "ndk;$ndk" >/dev/null
+          scripts/fetch-proot.sh
+
+      - name: Build libghostty-vt
+        if: steps.relcheck.outputs.skip == 'false'
+        run: scripts/fetch-ghostty-vt.sh
+
+      - name: Build sherpa-onnx
+        if: steps.relcheck.outputs.skip == 'false'
+        run: |
+          cmake=$(sed -n 's/^CMAKE_VERSION=//p' scripts/fetch-sherpa.sh)
+          [ -d "$ANDROID_HOME/cmake/$cmake" ] || yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --install "cmake;$cmake" >/dev/null
+          JAVA_HOME=$JAVA_HOME_17_X64 scripts/fetch-sherpa.sh
+
+      - name: Write signing key
+        if: steps.relcheck.outputs.skip == 'false'
+        env:
+          KEYSTORE_BASE64: ${{ secrets.KEYSTORE_BASE64 }}
+          KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
+          KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
+        run: |
+          if [ -z "$KEYSTORE_BASE64" ]; then
+            echo "KEYSTORE_* secrets are not set" >&2
+            exit 1
+          fi
+          echo "$KEYSTORE_BASE64" | base64 -d > "$RUNNER_TEMP/upload.jks"
+          cat > keystore.properties <<EOF
+          storeFile=$RUNNER_TEMP/upload.jks
+          storePassword=$KEYSTORE_PASSWORD
+          keyAlias=$KEY_ALIAS
+          keyPassword=$KEY_PASSWORD
+          EOF
+
+      - name: Test, lint, and build signed release APK
+        if: steps.relcheck.outputs.skip == 'false'
+        run: ./gradlew :owl:test :app:testFossDebugUnitTest :app:lintFossDebug :app:assembleFossRelease
+
+      - name: Push merged planet branch
+        if: steps.merge.outputs.changed == 'true'
+        run: git push origin HEAD:planet
+
+      - name: Publish public GitHub release
+        if: steps.relcheck.outputs.skip == 'false'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          version="${{ steps.merge.outputs.version }}"
+          tag="${{ steps.merge.outputs.tag }}"
+          apk="Omalauncher-For-PlanetComputers-${tag}.apk"
+          cp app/build/outputs/apk/foss/release/app-foss-release.apk "$apk"
+          sha256sum "$apk" > SHA256SUMS
+          git tag -f "$tag"
+          git push -f origin "refs/tags/$tag"
+          notes="Planet Computers fork of Omalauncher ${tag} (Android 9+ Cosmo Communicator & Astro Slide 5G support, Left Ctrl as Super, Ctrl+F Full-Screen Immersive Mode, Background Sleep widget & settings, and 1-click upstream sync)."
+          if gh release view "$tag" >/dev/null 2>&1; then
+            gh release upload "$tag" "$apk" SHA256SUMS --clobber
+          else
+            gh release create "$tag" "$apk" SHA256SUMS --title "Omalauncher for Planet Computers ${tag}" --notes "$notes"
+          fi

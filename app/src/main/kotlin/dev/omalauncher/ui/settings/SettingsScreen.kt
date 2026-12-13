@@ -1,8 +1,8 @@
 package dev.omalauncher.ui.settings
 
 import dev.omalauncher.ui.LocalPanelScrollEnd
-import android.app.role.RoleManager
 import android.content.Intent
+import android.os.Build
 import android.provider.Settings
 import androidx.annotation.StringRes
 import androidx.activity.compose.rememberLauncherForActivityResult
@@ -30,7 +30,10 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.text.BasicText
+import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.graphics.SolidColor
+import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
@@ -49,6 +52,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.LifecycleResumeEffect
 import dev.omalauncher.system.AppLanguage
+import dev.omalauncher.system.HomeRole
 import dev.omalauncher.BuildConfig
 import dev.omalauncher.net.LocalNetwork
 import dev.omalauncher.R
@@ -89,6 +93,7 @@ fun SettingsScreen(
     onLicenses: () -> Unit,
     onGestures: () -> Unit,
     onPermissions: () -> Unit,
+    onBackgroundSleep: () -> Unit,
     onComputers: () -> Unit,
     onHallOfFame: () -> Unit,
 ) {
@@ -98,8 +103,7 @@ fun SettingsScreen(
     var localNetworkMissing by remember { mutableStateOf(LocalNetwork.missing(context)) }
     // Once Android won't show its dialog any more, the switch is in the app's own settings.
     val askLocalNetwork = rememberAskPermission(LocalNetwork.PERMISSION) { localNetworkMissing = !it }
-    val roles = remember { context.getSystemService(RoleManager::class.java) }
-    val homeRoleMissing = { roles.isRoleAvailable(RoleManager.ROLE_HOME) && !roles.isRoleHeld(RoleManager.ROLE_HOME) }
+    val homeRoleMissing = { HomeRole.isMissing(context) }
     var notHome by remember { mutableStateOf(homeRoleMissing()) }
     LifecycleResumeEffect(Unit) {
         notHome = homeRoleMissing()
@@ -110,7 +114,7 @@ fun SettingsScreen(
         rememberLauncherForActivityResult(ActivityResultContracts.StartActivityForResult()) {
             notHome = homeRoleMissing()
             // Android stops asking after earlier refusals: the choice is then in its home app settings.
-            if (notHome) context.startActivity(Intent(Settings.ACTION_HOME_SETTINGS).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+            if (notHome && Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) context.startActivity(Intent(Settings.ACTION_HOME_SETTINGS).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
         }
     LaunchedEffect(Unit) { runtime.announcements.check() }
     AnnouncementDialog(runtime)
@@ -151,7 +155,7 @@ fun SettingsScreen(
                 SettingsRow(R.string.link_computers_title, linkedComputersStatus(runtime), onComputers),
                 if (notHome) {
                     SettingsRow(R.string.settings_home_app, stringResource(R.string.settings_home_app_subtitle)) {
-                        askHome.launch(roles.createRequestRoleIntent(RoleManager.ROLE_HOME))
+                        askHome.launch(HomeRole.requestIntent(context))
                     }
                 } else {
                     null
@@ -164,6 +168,15 @@ fun SettingsScreen(
                     null
                 },
                 SettingsRow(R.string.settings_permissions, stringResource(R.string.settings_permissions_subtitle), onPermissions),
+                SettingsRow(
+                    R.string.settings_bg_sleep,
+                    if (runtime.backgroundSleeper.enabled) {
+                        stringResource(R.string.settings_bg_sleep_on, runtime.backgroundSleeper.excludedPackages.size)
+                    } else {
+                        stringResource(R.string.settings_bg_sleep_off)
+                    },
+                    onBackgroundSleep,
+                ),
                 SettingsRow(R.string.settings_android, stringResource(R.string.settings_android_subtitle)) {
                     context.startActivity(Intent(Settings.ACTION_SETTINGS).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
                 },
@@ -267,9 +280,12 @@ private fun UpdatesBox(
     val linuxPending = linux && (updates.pending?.count ?: 0) > 0
     val pending = markets.flatMap { m -> m.updates.map { m to it } }
     val (held, ready) = pending.partition { (m, e) -> m.edited(e) }
-    val busy = updates.job is JobState.Working || updates.checking || engine.updating || markets.any { it.loading } || launcher.checking
+    val busy = updates.job is JobState.Working || updates.checking || engine.updating || markets.any { it.loading } || launcher.checking || launcher.merging
     val widgets = pending.isNotEmpty() || engine.updating || engine.updateError != null
-    val launcherShown = launcher.available || launcher.failed
+    val upstreamPending = launcher.upstreamVersion != null || launcher.merging || launcher.mergeQueued || launcher.mergeError != null
+    val launcherShown = launcher.available || launcher.failed || upstreamPending
+    var askingToken by remember { mutableStateOf(false) }
+    var tokenInput by remember { mutableStateOf("") }
     if (!linux && !widgets && !launcherShown) return
     Column(
         Modifier.padding(bottom = 8.dp).card(),
@@ -308,6 +324,80 @@ private fun UpdatesBox(
             val line = launcher.version?.let { stringResource(R.string.settings_launcher_update_github, BuildConfig.VERSION_NAME, it) } ?: stringResource(R.string.settings_launcher_update_available)
             if (launcher.available) UpdateLines(listOf(line), launcherReady) { launcher.start(playScreen) }
             if (launcher.failed) BasicText(stringResource(R.string.settings_launcher_update_failed), style = Mono.copy(color = Palette.red, fontSize = TextSize.Small))
+            if (upstreamPending) {
+                Row(Modifier.padding(top = 6.dp), verticalAlignment = Alignment.CenterVertically) {
+                    val upstreamLine =
+                        when {
+                            launcher.merging -> stringResource(R.string.settings_launcher_merging)
+                            launcher.mergeQueued -> stringResource(R.string.settings_launcher_merge_queued)
+                            launcher.upstreamVersion != null ->
+                                stringResource(R.string.settings_launcher_upstream_available, BuildConfig.VERSION_NAME, launcher.upstreamVersion!!)
+                            else -> ""
+                        }
+                    if (upstreamLine.isNotEmpty()) {
+                        BasicText(
+                            upstreamLine,
+                            Modifier.weight(1f),
+                            style = Mono.copy(color = if (launcher.mergeQueued) Palette.green else Palette.accent, fontSize = TextSize.Small),
+                            maxLines = 2,
+                            overflow = TextOverflow.Ellipsis,
+                        )
+                    }
+                    when {
+                        launcher.merging -> {}
+                        launcher.mergeQueued ->
+                            BracketAction(stringResource(R.string.settings_launcher_view_build), Palette.accent) { launcher.openWorkflows() }
+                        launcher.upstreamVersion != null ->
+                            BracketAction(stringResource(R.string.settings_launcher_merge_build), Palette.accent) {
+                                if (launcher.hasSyncToken) {
+                                    launcher.triggerUpstreamMerge()
+                                } else {
+                                    askingToken = !askingToken
+                                }
+                            }
+                    }
+                }
+                if (askingToken) {
+                    Column(Modifier.padding(top = 6.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                        Box(Modifier.card(padding = 10.dp)) {
+                            BasicTextField(
+                                value = tokenInput,
+                                onValueChange = { tokenInput = it },
+                                singleLine = true,
+                                visualTransformation = PasswordVisualTransformation(),
+                                textStyle = Mono.copy(fontSize = TextSize.Small),
+                                cursorBrush = SolidColor(Palette.accent),
+                                modifier = Modifier.fillMaxWidth(),
+                                decorationBox = { inner ->
+                                    if (tokenInput.isEmpty()) {
+                                        BasicText(
+                                            stringResource(R.string.settings_launcher_token_hint),
+                                            style = Mono.copy(color = Palette.muted, fontSize = TextSize.Small),
+                                        )
+                                    }
+                                    inner()
+                                },
+                            )
+                        }
+                        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                            BracketAction(stringResource(R.string.settings_launcher_token_save), Palette.accent) {
+                                if (tokenInput.isNotBlank()) {
+                                    launcher.saveSyncToken(tokenInput)
+                                    tokenInput = ""
+                                    askingToken = false
+                                    launcher.triggerUpstreamMerge()
+                                }
+                            }
+                            BracketAction(stringResource(R.string.settings_launcher_token_cancel), Palette.muted) {
+                                askingToken = false
+                            }
+                        }
+                    }
+                }
+                launcher.mergeError?.let { err ->
+                    BasicText(err, Modifier.padding(top = 4.dp), style = Mono.copy(color = Palette.red, fontSize = TextSize.Small), maxLines = 3)
+                }
+            }
         }
     }
 }

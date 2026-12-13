@@ -4,9 +4,13 @@ import android.content.res.Resources
 import android.graphics.Typeface
 import android.graphics.fonts.Font
 import android.graphics.fonts.FontStyle
+import android.os.Build
 import android.util.Log
 import androidx.annotation.MainThread
+import androidx.annotation.RequiresApi
 import androidx.compose.ui.text.font.FontFamily
+import androidx.compose.ui.text.font.FontVariation
+import androidx.compose.ui.text.font.FontWeight
 import dev.omalauncher.R
 import dev.omalauncher.theme.Style
 import dev.omalauncher.theme.StyleStore
@@ -28,7 +32,9 @@ class LauncherFont(
         SYSTEM_MONO.takeIf { File(it).isFile }?.let { withSymbols(listOf(Face(400, false, it)), guestPaths = false) } ?: FontFamily.Monospace
     }
 
-    private val symbols by lazy { listOf(single(R.font.noto_symbols), single(R.font.nerd_symbols)) }
+    private val symbols by lazy {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) Api29.symbols(resources) else emptyList()
+    }
 
     private var shown: List<Face>? = null
 
@@ -102,32 +108,68 @@ class LauncherFont(
         faces: List<Face>,
         guestPaths: Boolean,
     ): FontFamily? {
-        val fonts =
+        val resolved =
             faces.mapNotNull { face ->
                 // Paths fontconfig in the guest gave, so read as the guest sees them.
                 val file = (if (guestPaths) proot.guestFile(face.path) else File(face.path)) ?: return@mapNotNull null
-                // A variable font's file is every weight; the axis picks this one, as Compose's Font(file) does.
-                runCatching {
-                    Font.Builder(file)
-                        .setWeight(face.weight)
-                        .setSlant(if (face.italic) FontStyle.FONT_SLANT_ITALIC else FontStyle.FONT_SLANT_UPRIGHT)
-                        .setFontVariationSettings("'wght' ${face.weight}")
-                        .build()
-                }.getOrNull()
+                face to file
             }
-        if (fonts.isEmpty()) return null
+        if (resolved.isEmpty()) return null
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+            return Api29.build(resolved, symbols)
+        }
         return runCatching {
-            val family = android.graphics.fonts.FontFamily.Builder(fonts.first()).apply { fonts.drop(1).forEach(::addFont) }.build()
-            val typeface =
-                Typeface.CustomFallbackBuilder(family)
-                    .apply { symbols.forEach(::addCustomFallback) }
-                    .setSystemFallback("monospace")
-                    .build()
-            FontFamily(androidx.compose.ui.text.font.Typeface(typeface))
+            val fonts =
+                resolved.mapNotNull { (face, file) ->
+                    // A variable font's file is every weight; the axis picks this one, as Compose's Font(file) does.
+                    runCatching {
+                        androidx.compose.ui.text.font.Font(
+                            file = file,
+                            weight = FontWeight(face.weight.coerceIn(1, 1000)),
+                            style = if (face.italic) androidx.compose.ui.text.font.FontStyle.Italic else androidx.compose.ui.text.font.FontStyle.Normal,
+                            variationSettings = FontVariation.Settings(FontVariation.weight(face.weight.coerceIn(1, 1000))),
+                        )
+                    }.getOrNull()
+                }
+            if (fonts.isEmpty()) null else FontFamily(fonts)
         }.onFailure { Log.w(TAG, "can't build the font", it) }.getOrNull()
     }
 
-    private fun single(font: Int) = android.graphics.fonts.FontFamily.Builder(Font.Builder(resources, font).build()).build()
+    @RequiresApi(Build.VERSION_CODES.Q)
+    private object Api29 {
+        fun symbols(resources: Resources) = listOf(single(resources, R.font.noto_symbols), single(resources, R.font.nerd_symbols))
+
+        private fun single(
+            resources: Resources,
+            font: Int,
+        ) = android.graphics.fonts.FontFamily.Builder(Font.Builder(resources, font).build()).build()
+
+        fun build(
+            resolved: List<Pair<Face, File>>,
+            symbols: List<Any>,
+        ): FontFamily? {
+            val fonts =
+                resolved.mapNotNull { (face, file) ->
+                    runCatching {
+                        Font.Builder(file)
+                            .setWeight(face.weight)
+                            .setSlant(if (face.italic) FontStyle.FONT_SLANT_ITALIC else FontStyle.FONT_SLANT_UPRIGHT)
+                            .setFontVariationSettings("'wght' ${face.weight}")
+                            .build()
+                    }.getOrNull()
+                }
+            if (fonts.isEmpty()) return null
+            return runCatching {
+                val family = android.graphics.fonts.FontFamily.Builder(fonts.first()).apply { fonts.drop(1).forEach(::addFont) }.build()
+                val typeface =
+                    Typeface.CustomFallbackBuilder(family)
+                        .apply { symbols.filterIsInstance<android.graphics.fonts.FontFamily>().forEach(::addCustomFallback) }
+                        .setSystemFallback("monospace")
+                        .build()
+                FontFamily(androidx.compose.ui.text.font.Typeface(typeface))
+            }.onFailure { Log.w(TAG, "can't build the font", it) }.getOrNull()
+        }
+    }
 
     data class Face(
         val weight: Int,

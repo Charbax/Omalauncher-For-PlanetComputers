@@ -78,6 +78,7 @@ import dev.omalauncher.widgets.render.LocalHomeCovered
 import dev.omalauncher.widgets.render.LocalInputFocus
 import dev.omalauncher.widgets.render.LocalMenuOpened
 import dev.omalauncher.ui.EdgeGap
+import dev.omalauncher.ui.ImmersiveMode
 import dev.omalauncher.ui.LauncherStyle
 import dev.omalauncher.ui.LeftToRight
 import dev.omalauncher.ui.Mono
@@ -379,10 +380,11 @@ private fun ThemesOverlay(
 }
 
 @Composable
-private fun Modifier.safePadding() = windowInsetsPadding(WindowInsets.systemBars.union(WindowInsets.displayCutout))
+private fun Modifier.safePadding() = if (ImmersiveMode.enabled) this else windowInsetsPadding(WindowInsets.systemBars.union(WindowInsets.displayCutout))
 
 @Composable
 private fun SystemBarFrames() {
+    if (ImmersiveMode.enabled) return
     val density = LocalDensity.current
     val direction = LocalLayoutDirection.current
     val status = WindowInsets.statusBars

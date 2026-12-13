@@ -2,6 +2,7 @@ package dev.omalauncher.linux
 
 import android.content.Context
 import android.os.FileObserver
+import dev.omalauncher.system.observeDir
 import android.util.Log
 import androidx.annotation.AnyThread
 import dev.omalauncher.BuildConfig
@@ -84,16 +85,11 @@ class PhoneBridge(
         inbox.mkdirs()
         inbox.listFiles()?.forEach { it.delete() }
         observer =
-            object : FileObserver(inbox, CLOSE_WRITE or MOVED_TO) {
-                override fun onEvent(
-                    event: Int,
-                    path: String?,
-                ) {
-                    if (path == null || !path.endsWith(".req") || '/' in path) return
-                    val id = path.removeSuffix(".req")
-                    runCatching { File(inbox, "$id.ack").createNewFile() }
-                    scope.launch { receive(id) }
-                }
+            observeDir(inbox, FileObserver.CLOSE_WRITE or FileObserver.MOVED_TO) { _, path ->
+                if (path == null || !path.endsWith(".req") || '/' in path) return@observeDir
+                val id = path.removeSuffix(".req")
+                runCatching { File(inbox, "$id.ack").createNewFile() }
+                scope.launch { receive(id) }
             }.also { it.startWatching() }
     }
 

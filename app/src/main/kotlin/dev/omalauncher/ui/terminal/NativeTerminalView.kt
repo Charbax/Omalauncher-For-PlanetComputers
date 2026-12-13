@@ -10,6 +10,7 @@ import android.graphics.Color
 import android.graphics.Paint
 import android.graphics.Rect
 import android.graphics.RenderNode
+import android.os.Build
 import android.os.SystemClock
 import android.util.Log
 import android.view.ActionMode
@@ -22,6 +23,7 @@ import android.view.ScaleGestureDetector
 import android.view.View
 import android.widget.OverScroller
 import androidx.annotation.MainThread
+import androidx.annotation.RequiresApi
 import androidx.core.graphics.withScale
 import androidx.core.graphics.withTranslation
 import androidx.core.net.toUri
@@ -129,7 +131,7 @@ class NativeTerminalView(
 
     private val cells = Cells()
 
-    private var rowNodes = arrayOfNulls<RenderNode>(0)
+    private val rowNodes = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) RowRenderNodes() else null
     private var allDirty = true
     private var lastGrid: IntArray? = null
 
@@ -209,36 +211,33 @@ class NativeTerminalView(
 
     override fun onDraw(canvas: Canvas) {
         framePending.set(false)
-        val atlas = atlas ?: return
+        val direct = Build.VERSION.SDK_INT < Build.VERSION_CODES.Q
+        val atlas = if (direct) null else atlas ?: return
         val read = session?.vt?.let(::read) == true
         val bg = if (cells.cols > 0) cells.defaultBg else colors.background
         canvas.drawColor(bg)
         if (cells.cols == 0) return
         if (read && !cells.blank) firstContent()
-        val hardware = canvas.isHardwareAccelerated
-        if (rowNodes.size != cells.rows) newGrid()
-        if (read && hardware && cells.scrolled != 0) scrollNodes(cells.scrolled)
-        if (atlas.generation != atlasGeneration) allDirty = true
-        val generation = atlas.generation
+        val nodes = rowNodes
+        val hardware = !direct && nodes != null && Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q && canvas.isHardwareAccelerated
+        if (nodes != null && Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+            if (nodes.size != cells.rows) newGrid()
+            if (read && hardware && cells.scrolled != 0) nodes.scroll(cells.scrolled, padPx, cells.cols * cellWidth, cellHeight)
+        }
+        if (atlas != null && atlas.generation != atlasGeneration) allDirty = true
+        val generation = atlas?.generation ?: -1
         val rowWidth = cells.cols * cellWidth
         for (row in 0 until cells.rows) {
             val top = padPx + row * cellHeight
-            if (!hardware) {
-                canvas.withTranslation(padPx.toFloat(), top.toFloat()) { drawRow(this, row, atlas) }
-                continue
-            }
-            var node = rowNodes[row]
-            if (node == null || !node.hasDisplayList() || allDirty || read && cells.changed(row)) {
-                if (node == null) node = RenderNode("terminal-row").also { rowNodes[row] = it }
-                node.setPosition(padPx, top, padPx + rowWidth, top + cellHeight)
-                val c = node.beginRecording(rowWidth, cellHeight)
-                try {
+            if (direct) {
+                canvas.withTranslation(padPx.toFloat(), top.toFloat()) { drawRowDirect(this, row) }
+            } else if (hardware && nodes != null && Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q && atlas != null) {
+                nodes.draw(canvas, row, padPx, top, rowWidth, cellHeight, allDirty || read && cells.changed(row)) { c ->
                     drawRow(c, row, atlas)
-                } finally {
-                    node.endRecording()
                 }
+            } else if (atlas != null) {
+                canvas.withTranslation(padPx.toFloat(), top.toFloat()) { drawRow(this, row, atlas) }
             }
-            canvas.drawRenderNode(node)
         }
         // Drawn without nodes, a later frame with them starts from nothing.
         allDirty = !hardware
@@ -250,22 +249,8 @@ class NativeTerminalView(
     }
 
     private fun newGrid() {
-        rowNodes.forEach { it?.discardDisplayList() }
-        rowNodes = arrayOfNulls(cells.rows)
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) rowNodes?.reset(cells.rows)
         allDirty = true
-    }
-
-    private fun scrollNodes(by: Int) {
-        val rows = rowNodes.size
-        val moved = arrayOfNulls<RenderNode>(rows)
-        val rowWidth = cells.cols * cellWidth
-        for (row in 0 until rows) {
-            val node = rowNodes[Math.floorMod(row + by, rows)] ?: continue
-            val top = padPx + row * cellHeight
-            node.setPosition(padPx, top, padPx + rowWidth, top + cellHeight)
-            moved[row] = node
-        }
-        rowNodes = moved
     }
 
     /** While the program holds its screen (synchronized output), the last frame stays for a second at most, as Ghostty waits. */
@@ -437,6 +422,60 @@ class NativeTerminalView(
         }
         if (quads == 0) return
         c.drawVertices(Canvas.VertexMode.TRIANGLES, quads * 12, verts, 0, texs, 0, vertColors, 0, null, 0, 0, atlas.paint)
+    }
+
+    private fun drawRowDirect(
+        c: Canvas,
+        row: Int,
+    ) {
+        val cols = cells.cols
+        val from = row * cols
+        val cw = cellWidth.toFloat()
+        val ch = cellHeight.toFloat()
+        var x = 0
+        while (x < cols) {
+            val color = backgroundOf(from + x)
+            var end = x + 1
+            while (end < cols && backgroundOf(from + end) == color) end++
+            if (color != cells.defaultBg) {
+                fill.color = color
+                c.drawRect(x * cw, 0f, end * cw, ch, fill)
+            }
+            x = end
+        }
+        val line = max(1f, ch / 16f)
+        x = 0
+        while (x < cols) {
+            val i = from + x
+            val f = cells.flags[i]
+            val span = if (f.has(Cells.WIDE)) 2 else 1
+            val cp = cells.codepoints[i]
+            if (f.has(Cells.SPACER)) {
+                x++
+                continue
+            }
+            val fg = foregroundOf(i)
+            if (cp != 0 && cp != ' '.code && !f.has(Cells.INVISIBLE)) {
+                val face = (if (f.has(Cells.BOLD)) 1 else 0) or (if (f.has(Cells.ITALIC)) 2 else 0)
+                val text = if (f.has(Cells.CLUSTER)) cells.text(i) else null
+                val paint = paints[face]
+                paint.color = fg
+                if (text == null && BoxDrawing.handles(cp)) {
+                    BoxDrawing.draw(c, cp, x * cw, 0f, span * cw, ch, paint)
+                } else {
+                    drawGlyph(c, text ?: String(Character.toChars(cp)), x * cw, span * cw, paint)
+                }
+            }
+            if (f.has(Cells.UNDERLINE) || f.has(Cells.LINK)) {
+                fill.color = fg
+                c.drawRect(x * cw, baseline + line, (x + span) * cw, baseline + 2 * line, fill)
+            }
+            if (f.has(Cells.STRIKETHROUGH)) {
+                fill.color = fg
+                c.drawRect(x * cw, ch / 2 - line / 2, (x + span) * cw, ch / 2 + line / 2, fill)
+            }
+            x += span
+        }
     }
 
     private fun drawGlyph(
@@ -979,10 +1018,64 @@ class NativeTerminalView(
 
     override fun onDetachedFromWindow() {
         actionMode?.finish()
-        for (n in rowNodes) n?.discardDisplayList()
-        rowNodes = arrayOfNulls(0)
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) rowNodes?.clear()
         leaveAtlas()
         super.onDetachedFromWindow()
+    }
+
+    @RequiresApi(Build.VERSION_CODES.Q)
+    private class RowRenderNodes {
+        private var nodes = arrayOfNulls<RenderNode>(0)
+
+        val size get() = nodes.size
+
+        fun reset(rows: Int) {
+            nodes.forEach { it?.discardDisplayList() }
+            nodes = arrayOfNulls(rows)
+        }
+
+        fun clear() = reset(0)
+
+        fun scroll(
+            by: Int,
+            padPx: Int,
+            rowWidth: Int,
+            cellHeight: Int,
+        ) {
+            val rows = nodes.size
+            val moved = arrayOfNulls<RenderNode>(rows)
+            for (row in 0 until rows) {
+                val node = nodes[Math.floorMod(row + by, rows)] ?: continue
+                val top = padPx + row * cellHeight
+                node.setPosition(padPx, top, padPx + rowWidth, top + cellHeight)
+                moved[row] = node
+            }
+            nodes = moved
+        }
+
+        fun draw(
+            canvas: Canvas,
+            row: Int,
+            padPx: Int,
+            top: Int,
+            rowWidth: Int,
+            cellHeight: Int,
+            dirty: Boolean,
+            record: (Canvas) -> Unit,
+        ) {
+            var node = nodes[row]
+            if (node == null || !node.hasDisplayList() || dirty) {
+                if (node == null) node = RenderNode("terminal-row").also { nodes[row] = it }
+                node.setPosition(padPx, top, padPx + rowWidth, top + cellHeight)
+                val c = node.beginRecording(rowWidth, cellHeight)
+                try {
+                    record(c)
+                } finally {
+                    node.endRecording()
+                }
+            }
+            canvas.drawRenderNode(node)
+        }
     }
 
     private companion object {

@@ -29,7 +29,7 @@ case "$(uname -s)-$(uname -m)" in
 esac
 
 # The app's minSdk (app/build.gradle.kts): the API level the library links against.
-API=29
+API=28
 
 NDK_VERSION="$(sed -n 's/^NDK_VERSION=//p' "$ROOT/scripts/fetch-proot.sh")"
 SDK="${ANDROID_HOME:-$(sed -n 's/^sdk\.dir=//p' "$ROOT/local.properties" 2>/dev/null)}"

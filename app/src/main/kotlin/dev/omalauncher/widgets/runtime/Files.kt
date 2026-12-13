@@ -1,6 +1,7 @@
 package dev.omalauncher.widgets.runtime
 
 import android.os.FileObserver
+import dev.omalauncher.system.observeDir
 import dev.omalauncher.system.readUpTo
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.channels.Channel
@@ -36,13 +37,8 @@ fun watchFile(locate: () -> File?): Flow<String> =
             val name = file.name
             val mask = FileObserver.CLOSE_WRITE or FileObserver.MODIFY or FileObserver.MOVED_TO or FileObserver.MOVED_FROM or FileObserver.CREATE or FileObserver.DELETE
             observer =
-                object : FileObserver(dir, mask) {
-                    override fun onEvent(
-                        event: Int,
-                        path: String?,
-                    ) {
-                        if (path == name) changed.trySend(Unit)
-                    }
+                observeDir(dir, mask) { _, path ->
+                    if (path == name) changed.trySend(Unit)
                 }.also { it.startWatching() }
             watched = file
         }

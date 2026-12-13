@@ -1,6 +1,7 @@
 package dev.omalauncher
 
 import android.annotation.SuppressLint
+import android.content.Intent
 import android.content.Context
 import android.graphics.Bitmap
 import android.graphics.Canvas
@@ -47,6 +48,7 @@ import androidx.compose.ui.viewinterop.AndroidView
 import androidx.core.graphics.createBitmap
 import dev.omalauncher.ui.ExtraKeys
 import dev.omalauncher.ui.ImagePicker
+import dev.omalauncher.ui.ImmersiveMode
 import dev.omalauncher.ui.KeyboardSink
 import dev.omalauncher.theme.Style
 import dev.omalauncher.ui.LauncherStyle
@@ -54,6 +56,7 @@ import dev.omalauncher.ui.LeftToRight
 import dev.omalauncher.ui.WidgetAsks
 import dev.omalauncher.ui.Mono
 import dev.omalauncher.ui.Palette
+import dev.omalauncher.ui.SuperKey
 import dev.omalauncher.ui.linuxWindowInput
 import dev.omalauncher.ui.terminal.AsciiArt
 import dev.omalauncher.ui.terminal.LaunchSplash
@@ -77,6 +80,7 @@ class LinuxWindowActivity : InstantActivity() {
     private val closeWhenEnded = { closeInstantly() }
 
     override fun create(savedInstanceState: Bundle?) {
+        ImmersiveMode.load(this)
         if (intent.data?.host == TerminalWindows.HOST) return createTerminal()
         val window = runtime.wm.windowByHandle(intent.data?.lastPathSegment)
         if (window == null) {
@@ -86,6 +90,7 @@ class LinuxWindowActivity : InstantActivity() {
         this.window = window
         setInstantContent {
             LeftToRight { AppWindow(runtime, window) }
+            LaunchedEffect(ImmersiveMode.enabled) { ImmersiveMode.apply(this@LinuxWindowActivity, statusBarShown = true) }
             BackHandler { backInstantly() }
             LaunchedEffect(window) {
                 snapshotFlow { window in runtime.wm.appWindows }.first { !it }
@@ -108,6 +113,7 @@ class LinuxWindowActivity : InstantActivity() {
         val font = runtime.terminalFont
         setInstantContent {
             LeftToRight { TerminalWindow(terminal) }
+            LaunchedEffect(ImmersiveMode.enabled) { ImmersiveMode.apply(this@LinuxWindowActivity, statusBarShown = true) }
             BackHandler { backInstantly() }
             val theme = runtime.themes.current
             LaunchedEffect(theme) { terminalView?.colors = TerminalColors.from(theme?.colors.orEmpty()) }
@@ -143,7 +149,8 @@ class LinuxWindowActivity : InstantActivity() {
         var landing by remember { mutableStateOf<ScreenText?>(null) }
         val density = LocalDensity.current
         val keyboard = (WindowInsets.imeAnimationTarget.getBottom(density) - WindowInsets.navigationBars.getBottom(density)).coerceAtLeast(0)
-        Box(Modifier.fillMaxSize().background(Palette.background).systemBarsPadding()) {
+        val insetMod = if (ImmersiveMode.enabled) Modifier else Modifier.systemBarsPadding()
+        Box(Modifier.fillMaxSize().background(Palette.background).then(insetMod)) {
             AndroidView(factory = { KeyboardSink(it, runtime.keyboard).also { v -> sink = v } }, modifier = Modifier.size(1.dp))
             Column(Modifier.fillMaxSize().padding(bottom = with(density) { keyboard.toDp() })) {
                 Box(Modifier.weight(1f).fillMaxWidth()) {
@@ -193,6 +200,7 @@ class LinuxWindowActivity : InstantActivity() {
 
     override fun onWindowFocusChanged(hasFocus: Boolean) {
         super.onWindowFocusChanged(hasFocus)
+        if (hasFocus && ImmersiveMode.enabled) ImmersiveMode.apply(this, statusBarShown = true)
         val v = terminalView ?: return
         if (hasFocus) {
             takeKeyboard()
@@ -234,13 +242,33 @@ class LinuxWindowActivity : InstantActivity() {
     // Lint flags super.dispatchKeyEvent: ComponentActivity marks its override @RestrictTo, but Activity's is public API.
     @SuppressLint("RestrictedApi")
     override fun dispatchKeyEvent(event: KeyEvent): Boolean {
-        if (event.keyCode == KeyEvent.KEYCODE_ESCAPE && event.isMetaPressed && event.action == KeyEvent.ACTION_DOWN) {
-            if (event.repeatCount == 0) backInstantly()
+        if (SuperKey.isWindowBackShortcut(event) && event.action == KeyEvent.ACTION_DOWN) {
+            if (event.repeatCount == 0) {
+                runtime.keyboard.releaseHeld()
+                backInstantly()
+            }
+            return true
+        }
+        if (SuperKey.isWindowFullScreenShortcut(event) && event.action == KeyEvent.ACTION_DOWN) {
+            if (event.repeatCount == 0) {
+                runtime.keyboard.releaseHeld()
+                ImmersiveMode.toggle(this)
+            }
+            return true
+        }
+        if (SuperKey.isWindowWorkspaceShortcut(event) && event.action == KeyEvent.ACTION_DOWN) {
+            if (event.repeatCount == 0) {
+                runtime.keyboard.releaseHeld()
+                startInstantly(this, Intent(this, MainActivity::class.java).putExtra(MainActivity.EXTRA_WORKSPACE, event.keyCode - KeyEvent.KEYCODE_0))
+            }
             return true
         }
         if (terminal != null) {
-            if (event.keyCode == KeyEvent.KEYCODE_W && event.isMetaPressed && event.action == KeyEvent.ACTION_DOWN) {
-                if (event.repeatCount == 0) closeInstantly()
+            if (SuperKey.isWindowCloseShortcut(event) && event.action == KeyEvent.ACTION_DOWN) {
+                if (event.repeatCount == 0) {
+                    runtime.keyboard.releaseHeld()
+                    closeInstantly()
+                }
                 return true
             }
             if (runtime.keyboard.target === terminalView && runtime.keyboard.handle(event)) return true
@@ -303,11 +331,12 @@ private fun AppWindow(
     val background = Palette.background.toArgb()
     val density = LocalDensity.current
     val keyboard = (WindowInsets.imeAnimationTarget.getBottom(density) - WindowInsets.navigationBars.getBottom(density)).coerceAtLeast(0)
+    val insetMod = if (ImmersiveMode.enabled) Modifier else Modifier.systemBarsPadding()
     Box(
         Modifier
             .fillMaxSize()
             .background(Palette.background)
-            .systemBarsPadding(),
+            .then(insetMod),
     ) {
         AndroidView(
             factory = { KeyboardSink(it, runtime.keyboard).also { v -> sink = v } },

@@ -1,0 +1,46 @@
+package dev.omalauncher.ui
+
+import android.view.KeyEvent
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertTrue
+import org.junit.Test
+
+class SuperKeyTest {
+    private val leftCtrl = KeyEvent.META_CTRL_ON or KeyEvent.META_CTRL_LEFT_ON
+    private val rightCtrl = KeyEvent.META_CTRL_ON or KeyEvent.META_CTRL_RIGHT_ON
+    private val meta = KeyEvent.META_META_ON or KeyEvent.META_META_LEFT_ON
+
+    @Test
+    fun leftCtrlSwitchesWorkspacesOnHomeAndInTerminal() {
+        assertTrue(SuperKey.isHomeShortcut(KeyEvent.KEYCODE_1, leftCtrl, terminalActive = false))
+        assertTrue(SuperKey.isHomeShortcut(KeyEvent.KEYCODE_3, leftCtrl, terminalActive = true))
+        assertTrue(SuperKey.isWindowWorkspaceShortcut(KeyEvent.KEYCODE_2, leftCtrl))
+        assertFalse(SuperKey.isHomeShortcut(KeyEvent.KEYCODE_1, rightCtrl, terminalActive = false))
+    }
+
+    @Test
+    fun leftCtrlShortcutsDoNotStealTerminalControlLetters() {
+        assertTrue(SuperKey.isHomeShortcut(KeyEvent.KEYCODE_D, leftCtrl, terminalActive = false))
+        assertTrue(SuperKey.isHomeShortcut(KeyEvent.KEYCODE_T, leftCtrl, terminalActive = false))
+        assertTrue(SuperKey.isHomeShortcut(KeyEvent.KEYCODE_A, leftCtrl, terminalActive = false))
+        assertFalse(SuperKey.isHomeShortcut(KeyEvent.KEYCODE_D, leftCtrl, terminalActive = true))
+        assertFalse(SuperKey.isHomeShortcut(KeyEvent.KEYCODE_T, leftCtrl, terminalActive = true))
+        assertFalse(SuperKey.isHomeShortcut(KeyEvent.KEYCODE_A, leftCtrl, terminalActive = true))
+        assertFalse(SuperKey.isHomeShortcut(KeyEvent.KEYCODE_C, leftCtrl, terminalActive = false))
+        assertFalse(SuperKey.isHomeShortcut(KeyEvent.KEYCODE_C, leftCtrl, terminalActive = true))
+    }
+
+    @Test
+    fun windowBackAndCloseShortcutsPreserveCtrlW() {
+        assertTrue(SuperKey.isWindowBackShortcut(KeyEvent.KEYCODE_ESCAPE, leftCtrl))
+        assertTrue(SuperKey.isWindowBackShortcut(KeyEvent.KEYCODE_ESCAPE, meta))
+        assertFalse(SuperKey.isWindowCloseShortcut(KeyEvent.KEYCODE_W, leftCtrl))
+        assertTrue(SuperKey.isWindowCloseShortcut(KeyEvent.KEYCODE_W, leftCtrl or KeyEvent.META_SHIFT_ON))
+        assertTrue(SuperKey.isWindowCloseShortcut(KeyEvent.KEYCODE_W, meta))
+        assertTrue(SuperKey.isHomeShortcut(KeyEvent.KEYCODE_F, leftCtrl, terminalActive = false))
+        assertFalse(SuperKey.isHomeShortcut(KeyEvent.KEYCODE_F, leftCtrl, terminalActive = true))
+        assertFalse(SuperKey.isWindowFullScreenShortcut(KeyEvent.KEYCODE_F, leftCtrl))
+        assertTrue(SuperKey.isWindowFullScreenShortcut(KeyEvent.KEYCODE_F, leftCtrl or KeyEvent.META_SHIFT_ON))
+        assertTrue(SuperKey.isWindowFullScreenShortcut(KeyEvent.KEYCODE_F, meta))
+    }
+}

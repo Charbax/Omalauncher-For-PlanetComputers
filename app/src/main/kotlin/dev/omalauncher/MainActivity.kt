@@ -2,7 +2,6 @@ package dev.omalauncher
 
 import android.annotation.SuppressLint
 import android.app.ActivityManager
-import android.app.role.RoleManager
 import android.content.Intent
 import android.content.Context
 import android.os.Bundle
@@ -36,7 +35,9 @@ import dev.omalauncher.ui.keysFocused
 import dev.omalauncher.ui.keysStartAgain
 import dev.omalauncher.ui.movesFocus
 import dev.omalauncher.ui.home.panelOf
+import dev.omalauncher.ui.ImmersiveMode
 import dev.omalauncher.ui.LauncherStyle
+import dev.omalauncher.ui.SuperKey
 import dev.omalauncher.ui.SystemBarsEffect
 import dev.omalauncher.ui.applySystemBars
 import dev.omalauncher.ui.showStatusBar
@@ -46,6 +47,7 @@ import dev.omalauncher.ui.home.PromptRequest
 import dev.omalauncher.widgets.market.Share
 import dev.omalauncher.storage.LauncherData
 import dev.omalauncher.system.AppLanguage
+import dev.omalauncher.system.HomeRole
 
 class MainActivity : ComponentActivity() {
     private val runtime get() = (application as App).runtime
@@ -65,6 +67,7 @@ class MainActivity : ComponentActivity() {
             finish()
             return
         }
+        ImmersiveMode.load(this)
         applySystemBars(this, Palette.isLight)
         runtime.start()
         state.onSettings = { page, homePage -> runtime.openSettings(page, homePage) }
@@ -73,10 +76,11 @@ class MainActivity : ComponentActivity() {
             SystemBarsEffect(this@MainActivity)
             val fullScreen by remember { derivedStateOf { state.fullScreen && runtime.widgets.openScreen == null } }
             val statusBar = LauncherStyle.style[Style.STATUS_BAR_SHOWN] && !fullScreen
-            LaunchedEffect(statusBar) { showStatusBar(this@MainActivity, statusBar) }
+            LaunchedEffect(statusBar, ImmersiveMode.enabled) { ImmersiveMode.apply(this@MainActivity, statusBar) }
         }
         handleDebugExec(intent)
         handleSharedWidget(intent)
+        handleWorkspaceIntent(intent)
         lifecycleScope.launch {
             snapshotFlow { runtime.launcherReady }.first { it }
             withResumed { requestHomeRole() }
@@ -84,13 +88,12 @@ class MainActivity : ComponentActivity() {
     }
 
     private fun requestHomeRole() {
-        val roles = getSystemService(RoleManager::class.java)
-        if (!roles.isRoleAvailable(RoleManager.ROLE_HOME) || roles.isRoleHeld(RoleManager.ROLE_HOME)) return
+        if (!HomeRole.isMissing(this)) return
         val prefs = LauncherData.prefs(this)
         if (prefs.getBoolean("home_role_asked", false)) return
         prefs.edit { putBoolean("home_role_asked", true) }
         @Suppress("DEPRECATION")
-        startActivityForResult(roles.createRequestRoleIntent(RoleManager.ROLE_HOME), 1)
+        startActivityForResult(HomeRole.requestIntent(this), 1)
     }
 
     /** Debug builds: `--es exec foot`, or `--es theme kanagawa` (scripts/collage-captures.sh). */
@@ -168,6 +171,16 @@ class MainActivity : ComponentActivity() {
         state.editing = null
         handleDebugExec(intent)
         handleSharedWidget(intent)
+        handleWorkspaceIntent(intent)
+    }
+
+    private fun handleWorkspaceIntent(intent: Intent) {
+        val page = intent.getIntExtra(EXTRA_WORKSPACE, 0)
+        if (page in 1..9) {
+            runtime.keyboard.releaseHeld()
+            runtime.terminals.deactivate()
+            state.requestedPage = page
+        }
     }
 
     override fun dispatchTouchEvent(event: MotionEvent): Boolean {
@@ -179,12 +192,17 @@ class MainActivity : ComponentActivity() {
     @SuppressLint("RestrictedApi")
     override fun dispatchKeyEvent(event: KeyEvent): Boolean {
         if (event.action == KeyEvent.ACTION_DOWN) keyPressed(window.decorView)
-        if (event.isMetaPressed && event.action == KeyEvent.ACTION_DOWN && shortcut(event.keyCode)) return true
+        if (SuperKey.isHomeShortcut(event, runtime.terminals.active != null) && event.action == KeyEvent.ACTION_DOWN && shortcut(event.keyCode)) return true
         if (event.keyCode != KeyEvent.KEYCODE_BACK && runtime.terminals.active != null && runtime.keyboard.handle(event)) return true
         if (movesFocus(event.keyCode) && event.action == KeyEvent.ACTION_DOWN) {
             if (keysStartAgain(window.decorView) || !keysFocused(window.decorView) && state.focusHome()) return true
         }
         return super.dispatchKeyEvent(event) || escapeAsBack(event)
+    }
+
+    override fun onWindowFocusChanged(hasFocus: Boolean) {
+        super.onWindowFocusChanged(hasFocus)
+        if (hasFocus && ImmersiveMode.enabled) ImmersiveMode.apply(this, statusBarShown = false)
     }
 
     override fun onStart() {
@@ -214,7 +232,13 @@ class MainActivity : ComponentActivity() {
 
     private fun shortcut(keyCode: Int): Boolean {
         when (keyCode) {
-            KeyEvent.KEYCODE_ESCAPE -> if (runtime.terminals.active != null) runtime.terminals.deactivate() else return false
+            KeyEvent.KEYCODE_ESCAPE ->
+                if (runtime.terminals.active != null) {
+                    runtime.keyboard.releaseHeld()
+                    runtime.terminals.deactivate()
+                } else {
+                    return false
+                }
             // Android keeps Super+Space (the Assistant on a Pixel) and Super+Enter (Home) for itself.
             KeyEvent.KEYCODE_D, KeyEvent.KEYCODE_SPACE -> state.toggle()
             KeyEvent.KEYCODE_T, KeyEvent.KEYCODE_ENTER -> runtime.terminal(null, "Terminal")
@@ -225,9 +249,20 @@ class MainActivity : ComponentActivity() {
                     state.openPull(runtime.panelOf(runtime.gestures.swipeDown) ?: return false)
                 }
             KeyEvent.KEYCODE_A -> state.promptRequest = PromptRequest.Type
-            in KeyEvent.KEYCODE_1..KeyEvent.KEYCODE_9 -> state.requestedPage = keyCode - KeyEvent.KEYCODE_0
+            KeyEvent.KEYCODE_F -> ImmersiveMode.toggle(this)
+            in KeyEvent.KEYCODE_1..KeyEvent.KEYCODE_9 -> {
+                if (runtime.terminals.active != null) {
+                    runtime.keyboard.releaseHeld()
+                    runtime.terminals.deactivate()
+                }
+                state.requestedPage = keyCode - KeyEvent.KEYCODE_0
+            }
             else -> return false
         }
         return true
+    }
+
+    companion object {
+        const val EXTRA_WORKSPACE = "workspace_page"
     }
 }

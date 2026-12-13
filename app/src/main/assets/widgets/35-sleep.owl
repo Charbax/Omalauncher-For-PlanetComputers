@@ -1,0 +1,56 @@
+widget "background sleep" {
+  page: 1
+  order: 3
+  size: 6x2
+  minSize: 2x1
+  meta { description: "Sleep non-essential Android background apps to keep RAM free for Omalauncher and Linux. Toggle sleep on/off, toggle auto-run on launch, run immediately, or configure apps to keep awake."; version: "1.0"; license: "MIT"; category: "system"; owl: 32 }
+
+  source s = android.sleep
+
+  let on = s.enabled == true
+  let auto = s.auto == true
+  let busy = s.running == true
+  let kept = s.excluded ?? 0
+  let count = s.lastCount ?? 0
+  let freed = s.lastFreedMb ?? 0
+  let ran = (s.lastRunAt ?? 0) > 0
+  let status = busy ? "sleeping background apps…" : (!on ? "off · background apps stay awake" : (ran ? "${count} apps · ${freed} MB freed" : "ready · tap sleep now"))
+  let detail = kept > 0 ? "${auto ? "auto on launch" : "manual"} · ${kept} kept awake" : (auto ? "auto on launch" : "manual only")
+
+  Column {
+    fill: true
+    gap: 8
+
+    Row {
+      fill: width
+      align: center
+      gap: 8
+      onTap: { haptic(); sleep("toggle") }
+      Text { text: on ? "●" : "○"; color: on ? green : muted; fontSize: 16 }
+      Text { text: "bg sleep"; color: on ? foreground : muted; weight: 1; bold: true; maxLines: 1 }
+      Text {
+        text: on ? "on" : "off"
+        color: on ? green : muted
+        padding: [8, 3]
+        background: alpha(on ? green : surface, on ? 0.16 : 0.7)
+        radius: 6 * corners
+      }
+    }
+
+    Column {
+      gap: 2
+      Text { text: status; style: small; color: busy ? accent : foreground; maxLines: 1 }
+      Text { text: detail; style: small; color: muted; maxLines: 1 }
+    }
+
+    Spacer { weight: 1 }
+
+    Row {
+      fill: width
+      gap: 6
+      Button { text: busy ? "…" : "sleep now"; color: accent; weight: 1; onTap: { haptic(); sleep("run") } }
+      Button { text: auto ? "auto" : "manual"; color: auto ? green : muted; onTap: { haptic(); sleep("auto") } }
+      Button { text: "apps"; onTap: { haptic(); launcher("sleep") } }
+    }
+  }
+}

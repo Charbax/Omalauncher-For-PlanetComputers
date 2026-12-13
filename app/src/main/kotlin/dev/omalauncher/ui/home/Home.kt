@@ -101,6 +101,7 @@ import dev.omalauncher.ui.ExtraKeys
 import dev.omalauncher.ui.ExtraKeysHeight
 import dev.omalauncher.ui.HomeGap
 import dev.omalauncher.ui.KeyboardSink
+import dev.omalauncher.ui.ImmersiveMode
 import dev.omalauncher.ui.LauncherStyle
 import dev.omalauncher.ui.MenuItems
 import dev.omalauncher.ui.Mono
@@ -180,6 +181,7 @@ fun HomeScreen(
                 "linux" -> state.show(SettingsPage.Linux)
                 "drawer" -> state.open()
                 "settings" -> state.show()
+                "sleep" -> state.show(SettingsPage.BackgroundSleep)
                 "lock" -> if (runtime.gestures.canLock && !ScreenLock.lock()) state.show(SettingsPage.Permissions)
                 else ->
                     action.removePrefix("page:").takeIf { it != action }?.toIntOrNull()?.let {
@@ -365,7 +367,12 @@ fun HomeScreen(
             }
     ) {
         @OptIn(ExperimentalLayoutApi::class)
-        val bars = (if (LauncherStyle.style[Style.STATUS_BAR_SHOWN]) WindowInsets.systemBarsIgnoringVisibility else WindowInsets.systemBars).union(WindowInsets.displayCutout)
+        val bars =
+            if (ImmersiveMode.enabled) {
+                WindowInsets(0, 0, 0, 0)
+            } else {
+                (if (LauncherStyle.style[Style.STATUS_BAR_SHOWN]) WindowInsets.systemBarsIgnoringVisibility else WindowInsets.systemBars).union(WindowInsets.displayCutout)
+            }
         val direction = LocalLayoutDirection.current
         val keepClear =
             with(density) {

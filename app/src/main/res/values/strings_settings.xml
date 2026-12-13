@@ -38,6 +38,28 @@
     <string name="settings_local_network_subtitle">let widgets and linux reach your printer, home assistant, …</string>
     <string name="settings_permissions">permissions</string>
     <string name="settings_permissions_subtitle">microphone, location, files, …</string>
+    <string name="settings_bg_sleep" tools:ignore="MissingTranslation">background sleep</string>
+    <string name="settings_bg_sleep_on" tools:ignore="MissingTranslation">on · %1$d kept awake</string>
+    <string name="settings_bg_sleep_off" tools:ignore="MissingTranslation">off · tap to configure</string>
+
+    <string name="bg_sleep_title" tools:ignore="MissingTranslation">background sleep</string>
+    <string name="bg_sleep_master" tools:ignore="MissingTranslation">sleep non-essential apps</string>
+    <string name="bg_sleep_master_on" tools:ignore="MissingTranslation">on · frees RAM for Omalauncher and Linux</string>
+    <string name="bg_sleep_master_off" tools:ignore="MissingTranslation">off · background apps stay running</string>
+    <string name="bg_sleep_autorun" tools:ignore="MissingTranslation">auto-run on launch</string>
+    <string name="bg_sleep_autorun_on" tools:ignore="MissingTranslation">on · runs when Omalauncher opens</string>
+    <string name="bg_sleep_autorun_off" tools:ignore="MissingTranslation">off · manual and widget toggle only</string>
+    <string name="bg_sleep_manual" tools:ignore="MissingTranslation">sleep now</string>
+    <string name="bg_sleep_run_now" tools:ignore="MissingTranslation">sleep now</string>
+    <string name="bg_sleep_running" tools:ignore="MissingTranslation">sleeping…</string>
+    <string name="bg_sleep_last_result" tools:ignore="MissingTranslation">last pass: %1$d apps · %2$d MB freed</string>
+    <string name="bg_sleep_never_ran" tools:ignore="MissingTranslation">ready · tap sleep now to free background RAM</string>
+    <string name="bg_sleep_excluded_title" tools:ignore="MissingTranslation">keep awake (%1$d)</string>
+    <string name="bg_sleep_excluded_note" tools:ignore="MissingTranslation">android essentials, wi-fi and keyboards are always protected. tap any app below to keep it awake</string>
+    <string name="bg_sleep_search_hint" tools:ignore="MissingTranslation">filter apps…</string>
+    <string name="bg_sleep_no_matches" tools:ignore="MissingTranslation">no matching apps</string>
+    <string name="bg_sleep_keep_awake" tools:ignore="MissingTranslation">[keep awake]</string>
+    <string name="bg_sleep_will_sleep" tools:ignore="MissingTranslation">[sleep]</string>
 
     <!-- The permissions screen (ui/settings/PermissionsScreen.kt). Its rows reuse settings_local_network. -->
     <string name="permissions_title">permissions</string>
@@ -103,6 +125,18 @@
     <string name="settings_launcher_update_failed">Google Play couldn\'t update Omalauncher</string>
     <!-- The running version and the newer one on GitHub releases (GitHub builds). -->
     <string name="settings_launcher_update_github">Omalauncher %1$s → %2$s on GitHub</string>
+    <string name="settings_launcher_upstream_available" tools:ignore="MissingTranslation">upstream Omalauncher %1$s → %2$s available</string>
+    <string name="settings_launcher_merge_build" tools:ignore="MissingTranslation">merge &amp; build</string>
+    <string name="settings_launcher_merging" tools:ignore="MissingTranslation">triggering build…</string>
+    <string name="settings_launcher_merge_queued" tools:ignore="MissingTranslation">merge &amp; build started on GitHub Actions</string>
+    <string name="settings_launcher_view_build" tools:ignore="MissingTranslation">view build</string>
+    <string name="settings_launcher_token_hint" tools:ignore="MissingTranslation">GitHub token (Actions write)…</string>
+    <string name="settings_launcher_token_save" tools:ignore="MissingTranslation">save &amp; merge</string>
+    <string name="settings_launcher_token_cancel" tools:ignore="MissingTranslation">cancel</string>
+    <string name="settings_launcher_notify_fork_title" tools:ignore="MissingTranslation">Omalauncher %1$s ready to install</string>
+    <string name="settings_launcher_notify_fork_body" tools:ignore="MissingTranslation">open Settings › System Updates to install your Planet Computers build</string>
+    <string name="settings_launcher_notify_upstream_title" tools:ignore="MissingTranslation">Upstream Omalauncher %1$s released</string>
+    <string name="settings_launcher_notify_upstream_body" tools:ignore="MissingTranslation">open Settings › System Updates to merge &amp; build into your fork</string>
     <string name="settings_update_all">update all</string>
     <string name="settings_check">check</string>
     <string name="settings_update">update</string>

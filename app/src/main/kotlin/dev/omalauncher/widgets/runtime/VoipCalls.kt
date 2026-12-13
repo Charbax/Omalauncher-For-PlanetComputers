@@ -337,7 +337,7 @@ object VoipCalls {
 
     private fun defaultDialer(context: Context): String? = runCatching { context.getSystemService(TelecomManager::class.java)?.defaultDialerPackage }.getOrNull()
 
-    private fun systemDialer(context: Context): String? = runCatching { context.getSystemService(TelecomManager::class.java)?.systemDialerPackage }.getOrNull()
+    private fun systemDialer(context: Context): String? = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) runCatching { context.getSystemService(TelecomManager::class.java)?.systemDialerPackage }.getOrNull() else null
 
     private fun prefs(context: Context) = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
 
