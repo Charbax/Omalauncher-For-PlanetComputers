@@ -20,6 +20,9 @@ A community fork of [SimonSchubert/omalauncher](https://github.com/SimonSchubert
   - `Left Ctrl + Esc` — leave a terminal tile or Linux window without closing it
   - `Left Ctrl + Shift + W` — close the focused Linux window
   - Standard terminal combos (`Ctrl+C`, `Ctrl+D`, `Ctrl+W`, `Ctrl+Z`, `Ctrl+R`, `Ctrl+B`) continue working normally inside terminals and coding agents.
+- **Stay Awake & Lid-Closed Agent Runner (`Fn + Z` / `Fn + X`):** Compact default Page 1 **`stay awake`** widget (`3x2`, resizable) + Control Center + Page 2 Waybar toggle (`☀`/`☾`) with a sleek top-right mode popup notification:
+  - **`Fn + Z`** *(or `Left Ctrl + Alt + Z`)* — toggle **Stay Awake ↔ Default** on the same key (keeps screen on via `FLAG_KEEP_SCREEN_ON` and holds CPU `PARTIAL_WAKE_LOCK` + `WifiLock` so AI coding agents keep running even if you close the Cosmo Communicator clamshell lid; auto-releases below 15% battery when unplugged).
+  - **`Fn + X`** *(or `Left Ctrl + Alt + X`)* — **Display OFF while agents keep working** (true hardware screen-off when Screen Lock is enabled, or instant dim Blackout Curtain with any-key wake). Tap **`bg !`** on the widget to allow unrestricted background battery on Cosmo/Astro.
 - **Sleep Non-Essential Background Apps (ON by default on launch):** Automatically frees RAM from non-essential Android background apps whenever Omalauncher opens so performance and memory stay dedicated to Omalauncher and Linux. Always protects Android core services, Wi-Fi, and hardware keyboards (`com.gemini.keyboard`, etc.). Includes:
   - **Page 1 toggle widget** (`background sleep` — ON/OFF toggle, `sleep now`, `auto`/`manual`, and quick shortcut to the exclusion list)
   - **Swipe-down Control Center toggle** (`Left Ctrl + Down`)

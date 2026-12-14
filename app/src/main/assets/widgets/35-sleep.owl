@@ -1,8 +1,8 @@
 widget "background sleep" {
   page: 1
   order: 3
-  size: 6x2
-  minSize: 2x1
+  size: 3x2
+  minSize: 2x2
   meta { description: "Sleep non-essential Android background apps to keep RAM free for Omalauncher and Linux. Toggle sleep on/off, toggle auto-run on launch, run immediately, or configure apps to keep awake."; version: "1.0"; license: "MIT"; category: "system"; owl: 32 }
 
   source s = android.sleep

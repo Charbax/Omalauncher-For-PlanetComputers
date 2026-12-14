@@ -225,6 +225,7 @@ class WidgetServices(
             "alarm" -> alarm.value()
             "modes" -> modes.value()
             "sleep" -> runtime.backgroundSleeper.value()
+            "awake" -> runtime.stayAwake.value()
             "workspaces" -> runtime.workspaces.value()
             "sim" -> sim.value()
             "airpods" -> airpods.value()
@@ -250,6 +251,7 @@ class WidgetServices(
             "alarm" -> alarm.updates()
             "modes" -> modes.updates()
             "sleep" -> runtime.backgroundSleeper.updates()
+            "awake" -> runtime.stayAwake.updates()
             "workspaces" -> runtime.workspaces.updates()
             "sim" -> sim.updates()
             "motion" -> motion.updates()
@@ -641,6 +643,7 @@ class WidgetServices(
             "notify" -> notify(arg, args.getOrNull(1).textOrNull())
             "torch" -> modes.torch(args[0])
             "sleep" -> runtime.backgroundSleeper.control(arg)
+            "awake" -> runtime.stayAwake.control(arg)
             "workspace" -> runtime.workspaces.control(arg, args.getOrNull(1).textOrNull(), args.getOrNull(2).textOrNull())
             "airpods" -> airpods.control(arg, args.getOrNull(1))
             // Notification access lets the launcher switch it; without it, the setting that grants it. Granted but not

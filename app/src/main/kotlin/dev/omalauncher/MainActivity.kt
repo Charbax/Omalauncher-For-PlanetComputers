@@ -37,6 +37,7 @@ import dev.omalauncher.ui.movesFocus
 import dev.omalauncher.ui.home.panelOf
 import dev.omalauncher.ui.ImmersiveMode
 import dev.omalauncher.ui.LauncherStyle
+import dev.omalauncher.ui.StayAwakeOverlay
 import dev.omalauncher.ui.SuperKey
 import dev.omalauncher.ui.SystemBarsEffect
 import dev.omalauncher.ui.applySystemBars
@@ -73,6 +74,7 @@ class MainActivity : ComponentActivity() {
         state.onSettings = { page, homePage -> runtime.openSettings(page, homePage) }
         setContent {
             KeyIndicated { LauncherDirection { LauncherRoot(runtime, state) } }
+            StayAwakeOverlay(runtime.stayAwake, this@MainActivity)
             SystemBarsEffect(this@MainActivity)
             val fullScreen by remember { derivedStateOf { state.fullScreen && runtime.widgets.openScreen == null } }
             val statusBar = LauncherStyle.style[Style.STATUS_BAR_SHOWN] && !fullScreen
@@ -192,7 +194,23 @@ class MainActivity : ComponentActivity() {
     @SuppressLint("RestrictedApi")
     override fun dispatchKeyEvent(event: KeyEvent): Boolean {
         if (event.action == KeyEvent.ACTION_DOWN) keyPressed(window.decorView)
+        if (runtime.stayAwake.blackout) {
+            if (event.action == KeyEvent.ACTION_DOWN && !SuperKey.isModifierOnlyKey(event.keyCode)) {
+                runtime.stayAwake.wakeFromBlackout()
+            }
+            return true
+        }
         if (event.action == KeyEvent.ACTION_DOWN && event.repeatCount == 0) {
+            if (SuperKey.isStayAwakeShortcut(event)) {
+                runtime.keyboard.releaseHeld()
+                runtime.stayAwake.toggle()
+                return true
+            }
+            if (SuperKey.isDisplayOffShortcut(event)) {
+                runtime.keyboard.releaseHeld()
+                runtime.stayAwake.displayOff()
+                return true
+            }
             if (SuperKey.isWindowCycleShortcut(event)) {
                 runtime.keyboard.releaseHeld()
                 if (runtime.workspaces.cycleWindows(null)) return true

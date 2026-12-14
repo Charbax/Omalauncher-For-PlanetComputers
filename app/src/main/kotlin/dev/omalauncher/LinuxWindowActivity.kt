@@ -56,6 +56,7 @@ import dev.omalauncher.ui.LeftToRight
 import dev.omalauncher.ui.WidgetAsks
 import dev.omalauncher.ui.Mono
 import dev.omalauncher.ui.Palette
+import dev.omalauncher.ui.StayAwakeOverlay
 import dev.omalauncher.ui.SuperKey
 import dev.omalauncher.ui.linuxWindowInput
 import dev.omalauncher.ui.terminal.AsciiArt
@@ -90,6 +91,7 @@ class LinuxWindowActivity : InstantActivity() {
         this.window = window
         setInstantContent {
             LeftToRight { AppWindow(runtime, window) }
+            StayAwakeOverlay(runtime.stayAwake, this@LinuxWindowActivity)
             LaunchedEffect(ImmersiveMode.enabled) { ImmersiveMode.apply(this@LinuxWindowActivity, statusBarShown = true) }
             BackHandler { backInstantly() }
             LaunchedEffect(window) {
@@ -113,6 +115,7 @@ class LinuxWindowActivity : InstantActivity() {
         val font = runtime.terminalFont
         setInstantContent {
             LeftToRight { TerminalWindow(terminal) }
+            StayAwakeOverlay(runtime.stayAwake, this@LinuxWindowActivity)
             LaunchedEffect(ImmersiveMode.enabled) { ImmersiveMode.apply(this@LinuxWindowActivity, statusBarShown = true) }
             BackHandler { backInstantly() }
             val theme = runtime.themes.current
@@ -242,6 +245,24 @@ class LinuxWindowActivity : InstantActivity() {
     // Lint flags super.dispatchKeyEvent: ComponentActivity marks its override @RestrictTo, but Activity's is public API.
     @SuppressLint("RestrictedApi")
     override fun dispatchKeyEvent(event: KeyEvent): Boolean {
+        if (runtime.stayAwake.blackout) {
+            if (event.action == KeyEvent.ACTION_DOWN && !SuperKey.isModifierOnlyKey(event.keyCode)) {
+                runtime.stayAwake.wakeFromBlackout()
+            }
+            return true
+        }
+        if (event.action == KeyEvent.ACTION_DOWN && event.repeatCount == 0) {
+            if (SuperKey.isStayAwakeShortcut(event)) {
+                runtime.keyboard.releaseHeld()
+                runtime.stayAwake.toggle()
+                return true
+            }
+            if (SuperKey.isDisplayOffShortcut(event)) {
+                runtime.keyboard.releaseHeld()
+                runtime.stayAwake.displayOff()
+                return true
+            }
+        }
         if (SuperKey.isWindowBackShortcut(event) && event.action == KeyEvent.ACTION_DOWN) {
             if (event.repeatCount == 0) {
                 runtime.keyboard.releaseHeld()

@@ -54,4 +54,18 @@ class SuperKeyTest {
         assertNull(SuperKey.customShortcutLetter(KeyEvent.KEYCODE_W, leftCtrl or KeyEvent.META_SHIFT_ON))
         assertNull(SuperKey.customShortcutLetter(KeyEvent.KEYCODE_G, leftCtrl))
     }
+
+    @Test
+    fun fnAndCtrlAltShortcutsControlStayAwakeAndDisplayOff() {
+        val fn = KeyEvent.META_FUNCTION_ON
+        val ctrlAlt = leftCtrl or KeyEvent.META_ALT_ON
+        assertTrue(SuperKey.isStayAwakeShortcut(KeyEvent.KEYCODE_Z, fn))
+        assertTrue(SuperKey.isStayAwakeShortcut(KeyEvent.KEYCODE_Z, ctrlAlt))
+        assertFalse(SuperKey.isStayAwakeShortcut(KeyEvent.KEYCODE_Z, leftCtrl))
+        assertTrue(SuperKey.isDisplayOffShortcut(KeyEvent.KEYCODE_X, fn))
+        assertTrue(SuperKey.isDisplayOffShortcut(KeyEvent.KEYCODE_X, ctrlAlt))
+        assertFalse(SuperKey.isDisplayOffShortcut(KeyEvent.KEYCODE_X, leftCtrl))
+        assertTrue(SuperKey.isModifierOnlyKey(KeyEvent.KEYCODE_FUNCTION))
+        assertFalse(SuperKey.isModifierOnlyKey(KeyEvent.KEYCODE_Z))
+    }
 }

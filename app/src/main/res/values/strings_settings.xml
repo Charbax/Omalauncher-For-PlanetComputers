@@ -63,12 +63,21 @@
     <string name="wifi_guard_title" tools:ignore="MissingTranslation">wi-fi auto-reconnect (android 9)</string>
     <string name="wifi_guard_on" tools:ignore="MissingTranslation">on · rescues dropped mesh wi-fi (%1$d recoveries)</string>
     <string name="wifi_guard_off" tools:ignore="MissingTranslation">off · android manages wi-fi reconnects</string>
+    <string name="awake_toast_on" tools:ignore="MissingTranslation">Stay awake · screen &amp; agents locked on</string>
+    <string name="awake_toast_default" tools:ignore="MissingTranslation">Default timeout · normal screen sleep</string>
+    <string name="awake_toast_display_off" tools:ignore="MissingTranslation">Display off · agents keep running</string>
+    <string name="awake_toast_blackout" tools:ignore="MissingTranslation">Display dimmed off · agents running (any key wakes)</string>
+    <string name="awake_toast_woke" tools:ignore="MissingTranslation">Display awake</string>
+    <string name="awake_toast_low_battery" tools:ignore="MissingTranslation">Stay awake released (battery below 15%)</string>
+    <string name="awake_blackout_title" tools:ignore="MissingTranslation">display off · agents running</string>
+    <string name="awake_blackout_hint" tools:ignore="MissingTranslation">tap screen or press any key to wake</string>
+    <string name="linux_notification_running_awake" tools:ignore="MissingTranslation">Arch Linux · keeping agents awake</string>
 
     <string name="settings_shortcuts" tools:ignore="MissingTranslation">keyboard shortcuts</string>
     <string name="settings_shortcuts_subtitle" tools:ignore="MissingTranslation">%1$d custom Ctrl+Shift bindings · zoom &amp; window cycling</string>
     <string name="shortcuts_title" tools:ignore="MissingTranslation">keyboard shortcuts</string>
     <string name="shortcuts_builtin_title" tools:ignore="MissingTranslation">built-in hardware keyboard shortcuts</string>
-    <string name="shortcuts_builtin_list" tools:ignore="MissingTranslation">Ctrl+1..9 workspaces · Ctrl+F full screen · Ctrl+Tab cycle open agent windows · Ctrl +/-/0 terminal font zoom · Ctrl+T terminal · Ctrl+D drawer · Ctrl+Esc leave tile</string>
+    <string name="shortcuts_builtin_list" tools:ignore="MissingTranslation">Fn+Z stay awake / default · Fn+X display off (agents keep running) · Ctrl+1..9 workspaces · Ctrl+F full screen · Ctrl+Tab cycle agent windows · Ctrl +/-/0 terminal zoom · Ctrl+T terminal · Ctrl+D drawer · Ctrl+Esc leave tile</string>
     <string name="shortcuts_custom_title" tools:ignore="MissingTranslation">custom Ctrl+Shift shortcuts</string>
     <string name="shortcuts_reset" tools:ignore="MissingTranslation">reset defaults</string>
     <string name="shortcuts_empty" tools:ignore="MissingTranslation">no custom shortcuts yet — pick a key below</string>

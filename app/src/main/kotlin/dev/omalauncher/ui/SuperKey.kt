@@ -89,6 +89,31 @@ internal object SuperKey {
         return if (letter == 'F' || letter == 'W') null else letter
     }
 
+    fun isStayAwakeShortcut(
+        keyCode: Int,
+        metaState: Int,
+    ): Boolean =
+        keyCode == KeyEvent.KEYCODE_Z &&
+            ((metaState and KeyEvent.META_FUNCTION_ON) != 0 || (isLeftCtrl(metaState) && (metaState and KeyEvent.META_ALT_ON) != 0))
+
+    fun isDisplayOffShortcut(
+        keyCode: Int,
+        metaState: Int,
+    ): Boolean =
+        keyCode == KeyEvent.KEYCODE_X &&
+            ((metaState and KeyEvent.META_FUNCTION_ON) != 0 || (isLeftCtrl(metaState) && (metaState and KeyEvent.META_ALT_ON) != 0))
+
+    fun isModifierOnlyKey(keyCode: Int): Boolean =
+        keyCode == KeyEvent.KEYCODE_FUNCTION ||
+            keyCode == KeyEvent.KEYCODE_CTRL_LEFT ||
+            keyCode == KeyEvent.KEYCODE_CTRL_RIGHT ||
+            keyCode == KeyEvent.KEYCODE_ALT_LEFT ||
+            keyCode == KeyEvent.KEYCODE_ALT_RIGHT ||
+            keyCode == KeyEvent.KEYCODE_SHIFT_LEFT ||
+            keyCode == KeyEvent.KEYCODE_SHIFT_RIGHT ||
+            keyCode == KeyEvent.KEYCODE_META_LEFT ||
+            keyCode == KeyEvent.KEYCODE_META_RIGHT
+
     fun isKeyboardShortcut(
         keyCode: Int,
         metaState: Int,
@@ -120,6 +145,10 @@ internal object SuperKey {
     fun isZoomResetShortcut(event: KeyEvent): Boolean = isZoomResetShortcut(event.keyCode, event.metaState)
 
     fun customShortcutLetter(event: KeyEvent): Char? = customShortcutLetter(event.keyCode, event.metaState)
+
+    fun isStayAwakeShortcut(event: KeyEvent): Boolean = isStayAwakeShortcut(event.keyCode, event.metaState)
+
+    fun isDisplayOffShortcut(event: KeyEvent): Boolean = isDisplayOffShortcut(event.keyCode, event.metaState)
 
     fun isKeyboardShortcut(event: KeyEvent): Boolean = isKeyboardShortcut(event.keyCode, event.metaState)
 }

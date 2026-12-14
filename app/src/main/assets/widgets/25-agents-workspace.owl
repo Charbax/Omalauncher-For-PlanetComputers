@@ -10,6 +10,7 @@ face "agents" {
   source sys = android.system every 10s
   source bat = android.battery
   source sl = android.sleep
+  source aw = android.awake
   source now = clock every 30s
 
   state leftBin = "" persist
@@ -133,6 +134,15 @@ face "agents" {
         background: ws.fullscreen ? alpha(green, 0.14) : transparent
         radius: 4 * corners
         onTap: { haptic(); workspace("fullscreen") }
+      }
+
+      Text {
+        text: aw.enabled ? "☀" : "☾"
+        style: small
+        color: aw.enabled ? green : muted
+        padding: [4, 2]
+        onTap: { haptic(); awake("toggle") }
+        onLongPress: { haptic(); awake("screen_off") }
       }
 
       Text {

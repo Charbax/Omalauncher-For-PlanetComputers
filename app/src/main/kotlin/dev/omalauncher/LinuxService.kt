@@ -16,8 +16,8 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
+import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
-import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
 
 class LinuxService : Service() {
@@ -35,8 +35,9 @@ class LinuxService : Service() {
     ): Int {
         val nm = getSystemService(NotificationManager::class.java)
         nm.createNotificationChannel(NotificationChannel(CHANNEL, getString(R.string.linux_notification_channel), NotificationManager.IMPORTANCE_LOW))
-        val state = (application as App).runtime.bootstrap.state
-        val notif = notification(state.value)
+        val runtime = (application as App).runtime
+        val state = runtime.bootstrap.state
+        val notif = notification(state.value, runtime.stayAwake.wakeLockActive.value)
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
             startForeground(1, notif, ServiceInfo.FOREGROUND_SERVICE_TYPE_SPECIAL_USE)
         } else {
@@ -50,7 +51,7 @@ class LinuxService : Service() {
         if (watch == null) {
             watch =
                 scope.launch {
-                    state.map(::text).distinctUntilChanged().collect { nm.notify(1, build(it)) }
+                    combine(state, runtime.stayAwake.wakeLockActive, ::text).distinctUntilChanged().collect { nm.notify(1, build(it)) }
                 }
         }
         // Android 12+ may refuse startForeground() in a restart from the background.
@@ -62,16 +63,22 @@ class LinuxService : Service() {
         super.onDestroy()
     }
 
-    private fun notification(state: LinuxState) = build(text(state))
+    private fun notification(
+        state: LinuxState,
+        awakeLocked: Boolean,
+    ) = build(text(state, awakeLocked))
 
-    private fun text(state: LinuxState): String =
+    private fun text(
+        state: LinuxState,
+        awakeLocked: Boolean,
+    ): String =
         when (state) {
             is LinuxState.Installing ->
                 state.progress?.let { getString(R.string.linux_notification_installing_percent, (it * 100).toInt(), getString(state.stage.label)) }
                     ?: getString(R.string.linux_notification_installing, getString(state.stage.label))
             is LinuxState.Failed -> getString(R.string.linux_notification_failed)
             LinuxState.Removing -> getString(R.string.linux_notification_removing)
-            else -> getString(R.string.linux_notification_running)
+            else -> if (awakeLocked) getString(R.string.linux_notification_running_awake) else getString(R.string.linux_notification_running)
         }
 
     private fun build(text: String): Notification =

@@ -1,0 +1,66 @@
+widget "stay awake" {
+  page: 1
+  order: 4
+  size: 3x2
+  minSize: 2x2
+  meta { description: "Keep the screen and AI coding agents awake, or turn the display off while agents keep running in the background (including with the Cosmo Communicator lid closed). Shortcuts: Fn+Z toggle stay awake, Fn+X display off."; version: "1.0"; license: "MIT"; category: "system"; owl: 32 }
+
+  source aw = android.awake
+
+  let on = aw.enabled == true
+  let bgOk = aw.batteryUnrestricted == true
+  let lockOk = aw.screenLock == true
+  let status = on ? "screen on · cpu+wifi locked" : "default timeout · fn+z"
+  let detail = bgOk ? (lockOk ? "lid-safe · true screen off (fn+x)" : "lid-safe · dim screen off (fn+x)") : "tap bg ! for lid-closed agents"
+
+  Column {
+    fill: true
+    gap: 6
+
+    Row {
+      fill: width
+      align: center
+      gap: 6
+      onTap: { haptic(); awake("toggle") }
+      Text { text: on ? "●" : "○"; color: on ? green : muted; fontSize: 15 }
+      Text { text: "stay awake"; color: on ? foreground : muted; weight: 1; bold: true; maxLines: 1 }
+      Text {
+        text: on ? "on" : "default"
+        style: small
+        color: on ? green : muted
+        padding: [7, 2]
+        background: alpha(on ? green : surface, on ? 0.16 : 0.7)
+        radius: 6 * corners
+      }
+    }
+
+    Column {
+      gap: 2
+      Text { text: status; style: small; color: on ? green : foreground; maxLines: 1 }
+      Text {
+        text: detail
+        style: small
+        color: muted
+        maxLines: 1
+        onTap: {
+          haptic()
+          if !bgOk {
+            awake("battery")
+          } else if !lockOk {
+            awake("lock_setup")
+          }
+        }
+      }
+    }
+
+    Spacer { weight: 1 }
+
+    Row {
+      fill: width
+      gap: 5
+      Button { text: on ? "default" : "awake"; color: on ? green : accent; weight: 1; onTap: { haptic(); awake("toggle") } }
+      Button { text: "disp off"; onTap: { haptic(); awake("screen_off") } }
+      Button { text: bgOk ? "bg ✓" : "bg !"; color: bgOk ? muted : accent; onTap: { haptic(); awake("battery") } }
+    }
+  }
+}

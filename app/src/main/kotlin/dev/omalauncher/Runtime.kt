@@ -99,6 +99,7 @@ import dev.omalauncher.storage.LauncherData
 import dev.omalauncher.storage.PhoneFolders
 import dev.omalauncher.system.BackgroundSleeper
 import dev.omalauncher.system.ShortcutBindings
+import dev.omalauncher.system.StayAwake
 import dev.omalauncher.system.WifiGuard
 import dev.omalauncher.system.WorkspaceSpawner
 
@@ -188,6 +189,8 @@ class Runtime(
         CoroutineScope(SupervisorJob() + Dispatchers.Main + CoroutineExceptionHandler { _, e -> Log.e(TAG, "background job failed", e) })
 
     val backgroundSleeper = BackgroundSleeper(context, scope)
+
+    val stayAwake = StayAwake(context, scope)
 
     val wifiGuard = WifiGuard(context, scope)
 
@@ -521,6 +524,7 @@ class Runtime(
         if (screens++ == 0) {
             proot.procShim.setActive(true)
             backgroundSleeper.onLauncherVisible()
+            stayAwake.onLauncherVisible()
             wifiGuard.start()
             workspaces.refreshProjects()
             launcherUpdates.check()

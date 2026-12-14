@@ -286,6 +286,7 @@ class WorkspaceSpawner(
   meta { description: "Spawned coding agent workspace"; version: "1.0"; license: "MIT"; category: "dev"; owl: 32 }
 
   source sl = android.sleep
+  source aw = android.awake
   source ws = android.workspaces
   source now = clock every 30s
 
@@ -321,6 +322,14 @@ class WorkspaceSpawner(
         background: ws.fullscreen ? alpha(green, 0.16) : transparent
         radius: 4 * corners
         onTap: { haptic(); workspace("fullscreen") }
+      }
+      Text {
+        text: aw.enabled ? "☀" : "☾"
+        style: small
+        color: aw.enabled ? green : muted
+        padding: [4, 2]
+        onTap: { haptic(); awake("toggle") }
+        onLongPress: { haptic(); awake("screen_off") }
       }
       Text {
         text: sl.enabled ? "●" : "○"
