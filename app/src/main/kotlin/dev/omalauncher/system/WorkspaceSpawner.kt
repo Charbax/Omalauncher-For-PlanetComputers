@@ -3,6 +3,7 @@ package dev.omalauncher.system
 import android.app.ActivityManager
 import android.content.Context
 import android.util.Log
+import androidx.compose.runtime.snapshotFlow
 import androidx.core.content.edit
 import dev.omalauncher.Runtime
 import dev.omalauncher.linux.shellQuote
@@ -16,12 +17,13 @@ import dev.omalauncher.widgets.lang.Value
 import dev.omalauncher.widgets.lang.bool
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import kotlinx.coroutines.withTimeoutOrNull
 import java.io.File
 
 class WorkspaceSpawner(
@@ -107,21 +109,23 @@ class WorkspaceSpawner(
         val title = agent?.name ?: "bash"
         val cmd = buildLaunchCommand(agent?.command, dir)
         scope.launch {
-            val created =
+            val targetPage = (runtime.widgets.pages.maxOrNull() ?: 2) + 1
+            val fileName =
                 withContext(Dispatchers.IO) {
                     val widgetsDir = runtime.widgets.dir
                     widgetsDir.mkdirs()
                     val index = nextWorkspaceNumber(widgetsDir)
-                    val fileName = "80-ws-$index.owl"
-                    val faceContent = generateWorkspaceFace(fileName, title, dir, cmd)
-                    writeAtomically(File(widgetsDir, fileName), faceContent.toByteArray())
-                    val layoutFile = File(context.filesDir, "home/layout.toml")
-                    val targetPage = appendFaceToLayout(layoutFile, fileName)
-                    fileName to targetPage
+                    val name = "80-ws-$index.owl"
+                    val faceContent = generateWorkspaceFace(name, title, dir, cmd, targetPage)
+                    writeAtomically(File(widgetsDir, name), faceContent.toByteArray())
+                    name
                 }
             runtime.widgets.reloadNow()
-            delay(250)
-            created.second?.let { page -> onNavigatePage?.invoke(page) }
+            withTimeoutOrNull(3_000L) {
+                snapshotFlow { runtime.widgets.specs.any { it.file.name == fileName } }.first { it }
+            }
+            runtime.widgets.placeOnPage(fileName, targetPage)
+            onNavigatePage?.invoke(targetPage)
             publish()
         }
     }
@@ -129,12 +133,16 @@ class WorkspaceSpawner(
     fun closeWorkspacePage(fileName: String) {
         if (!SPAWNED_FILE_RE.matches(fileName)) return
         scope.launch {
-            withContext(Dispatchers.IO) {
-                File(runtime.widgets.dir, fileName).delete()
-                val layoutFile = File(context.filesDir, "home/layout.toml")
-                removeFaceFromLayout(layoutFile, fileName)
+            val spec = runtime.widgets.specs.firstOrNull { it.file.name == fileName }
+            if (spec != null) {
+                runtime.widgets.removeWidget(spec)
+            } else {
+                withContext(Dispatchers.IO) {
+                    File(runtime.widgets.dir, fileName).delete()
+                }
+                runtime.widgets.layout.remove(fileName)
+                runtime.widgets.reloadNow()
             }
-            runtime.widgets.reloadNow()
             onNavigatePage?.invoke(2)
             publish()
         }
@@ -265,12 +273,13 @@ class WorkspaceSpawner(
             title: String,
             projectDir: String,
             command: String,
+            page: Int = 4,
         ): String {
-            val safeTitle = title.replace("\"", "'")
-            val safeDir = projectDir.replace("\"", "'")
-            val safeCmd = command.replace("'", "'\\''")
+            val safeTitle = title.replace("\\", "\\\\").replace("\"", "'")
+            val safeDir = projectDir.replace("\\", "\\\\").replace("\"", "'")
+            val safeCmd = command.replace("\\", "\\\\").replace("'", "\\'")
             return """face "$safeTitle" {
-  page: 4
+  page: $page
   order: 1
   statusBar: false
   padding: 6
@@ -347,44 +356,5 @@ class WorkspaceSpawner(
 """
         }
 
-        internal fun appendFaceToLayout(
-            layoutFile: File,
-            fileName: String,
-        ): Int? {
-            if (!layoutFile.isFile) return null
-            val raw = layoutFile.readText()
-            if (raw.contains("\"$fileName\"")) return null
-            val block = "\n[[page]]\nface = \"$fileName\"\n"
-            val coverIdx = raw.indexOf("\n[cover]")
-            val updated =
-                if (coverIdx >= 0) {
-                    val mainPart = raw.substring(0, coverIdx) + block
-                    val coverPart = raw.substring(coverIdx) + "\n[[cover.page]]\nface = \"$fileName\"\n"
-                    mainPart + coverPart
-                } else {
-                    raw + block
-                }
-            writeAtomically(layoutFile, updated.toByteArray())
-            val pagesCount =
-                if (coverIdx >= 0) {
-                    Regex("""\[\[cover\.page]]""").findAll(updated).count()
-                } else {
-                    Regex("""\[\[page]]""").findAll(updated).count()
-                }
-            return pagesCount.takeIf { it > 0 }
-        }
-
-        internal fun removeFaceFromLayout(
-            layoutFile: File,
-            fileName: String,
-        ) {
-            if (!layoutFile.isFile) return
-            val raw = layoutFile.readText()
-            val cleaned =
-                raw
-                    .replace(Regex("""\n?\[\[(?:cover\.)?page]]\s*\nface\s*=\s*"${Regex.escape(fileName)}"\s*\n?"""), "\n")
-                    .replace(Regex("""\n{3,}"""), "\n\n")
-            if (cleaned != raw) writeAtomically(layoutFile, cleaned.toByteArray())
-        }
     }
 }
