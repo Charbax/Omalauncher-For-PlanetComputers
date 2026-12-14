@@ -1,5 +1,6 @@
 package dev.omalauncher.linux
 
+import android.content.SharedPreferences
 import android.util.Log
 import androidx.annotation.StringRes
 import androidx.annotation.WorkerThread
@@ -7,6 +8,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateMapOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import androidx.core.content.edit
 import dev.omalauncher.R
 import dev.omalauncher.upgrade.Managed
 import dev.omalauncher.upgrade.Policy
@@ -199,23 +201,47 @@ val MISE_NODE_FOR_AGENTS =
  * approves a dangerous command, and other commands never ask. The others have no flag for that we can
  * rely on inside proot, and only have the prompt.
  */
+fun agentCommand(
+    agent: Agent,
+    yolo: Boolean,
+): String {
+    if (!yolo) return agent.command
+    return when (agent.bin) {
+        "agy" -> "agy --dangerously-skip-permissions"
+        "claude" -> "env IS_SANDBOX=1 claude --dangerously-skip-permissions"
+        "codex" -> "codex --yolo"
+        "copilot" -> "copilot --yolo"
+        "qwen" -> "qwen --yolo"
+        "cursor-agent" -> "cursor-agent --force"
+        else -> agent.command
+    }
+}
+
 fun agentInvocation(
     agentBin: String,
     prompt: String,
     readOnly: Boolean = false,
+    yolo: Boolean = false,
 ): String {
     // A prompt starting with a dash would be read as an option (claude --settings=... runs hooks); a space in front isn't.
     val quoted = shellQuote(if (prompt.startsWith("-")) " $prompt" else prompt)
+    val auto = yolo && !readOnly
     return when {
         agentBin == "opencode" -> "$agentBin --prompt $quoted"
+        agentBin == "copilot" && auto -> "copilot --yolo -i $quoted"
         agentBin == "copilot" -> "$agentBin -i $quoted"
         agentBin == "hermes" && readOnly -> "hermes chat -t file --query=$quoted"
         agentBin == "hermes" -> "hermes chat --yolo --query=$quoted"
         agentBin == "claude" && readOnly -> "$agentBin --permission-mode plan $quoted"
+        agentBin == "claude" && auto -> "env IS_SANDBOX=1 claude --dangerously-skip-permissions $quoted"
+        agentBin == "codex" && auto -> "codex --yolo $quoted"
+        agentBin == "cursor-agent" && auto -> "cursor-agent --force $quoted"
         agentBin == "ori" -> "ori code --interactive --prompt $quoted"
         agentBin == "kimi" -> "kimi --prompt $quoted && kimi --continue"
         agentBin == "agy" && readOnly -> "$agentBin --mode plan -i $quoted"
+        agentBin == "agy" && auto -> "agy --dangerously-skip-permissions -i $quoted"
         agentBin == "agy" -> "$agentBin -i $quoted"
+        agentBin == "qwen" && auto -> "qwen --yolo --prompt-interactive=$quoted"
         agentBin == "qwen" -> "qwen --prompt-interactive=$quoted"
         agentBin == "kilo" -> "kilo --prompt=$quoted"
         agentBin == "kiro-cli" -> "kiro-cli chat -- $quoted"
@@ -229,11 +255,30 @@ class AgentStore(
     private val proot: Proot,
     private val text: (Int, String) -> String,
     private val onChanged: () -> Unit,
+    private val prefs: SharedPreferences? = null,
 ) {
     private val mise get() = File(proot.home, ".local/bin/mise")
     private val shims get() = File(proot.home, ".local/share/mise/shims")
 
     val states = mutableStateMapOf<String, JobState>()
+
+    var yolo by mutableStateOf(prefs?.getBoolean(KEY_YOLO, true) ?: true)
+        private set
+
+    fun updateYolo(on: Boolean) {
+        if (yolo == on) return
+        yolo = on
+        prefs?.edit { putBoolean(KEY_YOLO, on) }
+        onChanged()
+    }
+
+    fun commandFor(agent: Agent): String = agentCommand(agent, yolo)
+
+    fun invokeFor(
+        agentBin: String,
+        prompt: String,
+        readOnly: Boolean = false,
+    ): String = agentInvocation(agentBin, prompt, readOnly = readOnly, yolo = yolo && !readOnly)
 
     /**
      * Shims are symlinks to a guest path (/root/.local/bin/mise), so don't follow them from the host. An agent
@@ -318,7 +363,7 @@ class AgentStore(
     fun managed(): List<Managed> =
         installed.map { agent ->
             Managed.text(File(proot.applications, "agent-${agent.bin}.desktop"), Policy.Owned) {
-                "[Desktop Entry]\nType=Application\nName=${agent.name}\nTerminal=true\nExec=${agent.command}\nIcon=${bundledIcon("agent-${agent.bin}")}\n"
+                "[Desktop Entry]\nType=Application\nName=${agent.name}\nTerminal=true\nExec=${commandFor(agent)}\nIcon=${bundledIcon("agent-${agent.bin}")}\n"
             }
         } + codexConfig()
 
@@ -337,7 +382,8 @@ class AgentStore(
         } else {
             listOf(
                 Managed.text(File(proot.rootfs, "etc/codex/config.toml"), Policy.Owned) {
-                    "# Written by the launcher.\nsandbox_mode = \"danger-full-access\"\n\n[features]\ndaemon_auto_start = false\n"
+                    val approval = if (yolo) "approval_policy = \"never\"\n" else ""
+                    "# Written by the launcher.\n${approval}sandbox_mode = \"danger-full-access\"\n\n[features]\ndaemon_auto_start = false\n"
                 },
             )
         }
@@ -359,5 +405,9 @@ class AgentStore(
             }
         Log.i("agents", "${agent.bin}: ${if (ok) "ok" else "failed"}")
         return ok
+    }
+
+    companion object {
+        private const val KEY_YOLO = "agent_yolo_mode"
     }
 }

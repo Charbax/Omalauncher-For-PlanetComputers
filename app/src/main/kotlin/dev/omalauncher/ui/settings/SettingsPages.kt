@@ -143,7 +143,7 @@ private fun SettingsPage(
                     onDismiss = close,
                     onOpen = { agent ->
                         close()
-                        runtime.terminal(agent.command, agent.name, agent)
+                        runtime.terminal(runtime.agents.commandFor(agent), agent.name, agent)
                     },
                 )
             }

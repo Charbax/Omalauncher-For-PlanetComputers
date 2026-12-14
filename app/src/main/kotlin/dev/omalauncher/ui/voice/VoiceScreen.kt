@@ -475,7 +475,7 @@ fun VoiceScreen(
                         BracketAction(stringResource(R.string.voice_log_in), Palette.accent, Modifier.padding(start = 8.dp)) {
                             speech.cancel()
                             session.loggingIn()
-                            runtime.terminal(agent.command, agent.name, agent)
+                            runtime.terminal(runtime.agents.commandFor(agent), agent.name, agent)
                         }
                     }
 

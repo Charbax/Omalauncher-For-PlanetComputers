@@ -123,7 +123,7 @@ class Runtime(
     private val audio = AudioBridge(proot)
     private val sessionBus = SessionBus(proot)
     private val openBridge = OpenBridge(context, proot, onOpenFiles = ::openFiles, onOpenVoice = ::openVoice, onEdit = ::edit)
-    val agents = AgentStore(proot, text = { id, arg -> context.getString(id, arg) }, onChanged = ::syncGuest)
+    val agents = AgentStore(proot, text = { id, arg -> context.getString(id, arg) }, onChanged = ::syncGuest, prefs = LauncherData.prefs(context))
     val pacman = Pacman(context, proot)
     val widgets = WidgetEngine(context, proot, this)
 

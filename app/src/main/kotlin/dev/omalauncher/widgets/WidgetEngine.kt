@@ -415,7 +415,7 @@ class WidgetEngine(
     ) = withContext(Dispatchers.IO) {
         val name = agentWidgetFile(agent)
         setPage(name, page)
-        File(dir, name).writeText(agentWidget(agent))
+        File(dir, name).writeText(agentWidget(agent, runtime.agents.commandFor(agent)))
     }
 
     suspend fun addTerminalWidget(page: Int) =

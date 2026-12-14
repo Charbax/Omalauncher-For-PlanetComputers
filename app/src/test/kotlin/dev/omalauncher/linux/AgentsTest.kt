@@ -176,4 +176,21 @@ class AgentsTest {
             assertEquals(config, withoutOpenCodeNpmOptions(config))
         }
     }
+
+    @Test fun yoloCommandsAndInvocationsRespectReadOnly() {
+        val byBin = AGENTS.associateBy { it.bin }
+        assertEquals("agy --dangerously-skip-permissions", agentCommand(byBin.getValue("agy"), yolo = true))
+        assertEquals("env IS_SANDBOX=1 claude --dangerously-skip-permissions", agentCommand(byBin.getValue("claude"), yolo = true))
+        assertEquals("codex --yolo", agentCommand(byBin.getValue("codex"), yolo = true))
+        assertEquals("copilot --yolo", agentCommand(byBin.getValue("copilot"), yolo = true))
+        assertEquals("qwen --yolo", agentCommand(byBin.getValue("qwen"), yolo = true))
+        assertEquals("cursor-agent --force", agentCommand(byBin.getValue("cursor-agent"), yolo = true))
+        assertEquals("agy", agentCommand(byBin.getValue("agy"), yolo = false))
+        assertEquals("claude", agentCommand(byBin.getValue("claude"), yolo = false))
+        assertEquals("agy --mode plan -i 'hi'", agentInvocation("agy", "hi", readOnly = true, yolo = true))
+        assertEquals("claude --permission-mode plan 'hi'", agentInvocation("claude", "hi", readOnly = true, yolo = true))
+        assertEquals("agy --dangerously-skip-permissions -i 'hi'", agentInvocation("agy", "hi", readOnly = false, yolo = true))
+        assertEquals("env IS_SANDBOX=1 claude --dangerously-skip-permissions 'hi'", agentInvocation("claude", "hi", readOnly = false, yolo = true))
+        assertEquals("codex --yolo 'hi'", agentInvocation("codex", "hi", readOnly = false, yolo = true))
+    }
 }

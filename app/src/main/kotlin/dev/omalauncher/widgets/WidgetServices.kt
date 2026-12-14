@@ -38,7 +38,6 @@ import dev.omalauncher.system.postNotification
 import dev.omalauncher.Runtime
 import dev.omalauncher.linux.Agent
 import dev.omalauncher.linux.LinuxState
-import dev.omalauncher.linux.agentInvocation
 import dev.omalauncher.linux.GuestShell
 import dev.omalauncher.linux.Proot
 import dev.omalauncher.linux.ShellPool
@@ -460,6 +459,7 @@ class WidgetServices(
         )
 
     private fun agents(): Value {
+        val store = runtime.agents
         fun agent(a: Agent): Value {
             // The drawer entry AgentStore.managed() writes for it.
             val key = "l:agent-${a.bin}"
@@ -468,13 +468,12 @@ class WidgetServices(
                     "bin" to Str(a.bin),
                     "name" to Str(a.name),
                     "description" to Str(context.getString(a.description)),
-                    "command" to Str(a.command),
+                    "command" to Str(store.commandFor(a)),
                     "key" to Str(key),
                     "icon" to Str("icon:$key"),
                 ),
             )
         }
-        val store = runtime.agents
         return Obj(mapOf("default" to (store.default?.let(::agent) ?: Null), "installed" to Lst(store.installed.map(::agent))))
     }
 
@@ -975,7 +974,7 @@ class WidgetServices(
         val agents = runtime.agents
         val agent = bin?.let { b -> agents.installed.firstOrNull { it.bin == b } } ?: agents.default
         if (agent == null) return launcherAction?.invoke("agents") ?: runtime.openSettings(SettingsPage.Agents)
-        runtime.terminal("${agentInvocation(agent.bin, p)}; exec bash", agent.name, agent)
+        runtime.terminal("${agents.invokeFor(agent.bin, p)}; exec bash", agent.name, agent)
     }
 
     override fun clipboardText(): String = context.clipboardText(MAX_TEXT)

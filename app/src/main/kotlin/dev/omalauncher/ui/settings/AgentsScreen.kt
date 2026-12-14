@@ -45,6 +45,15 @@ fun AgentsScreen(
             style = Mono.copy(color = Palette.muted, fontSize = TextSize.Small),
         )
         LazyColumn(contentPadding = LocalPanelScrollEnd.current, verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            item(key = "yolo-mode") {
+                SwitchRow(
+                    title = stringResource(R.string.agents_yolo_title),
+                    status = stringResource(if (store.yolo) R.string.agents_yolo_on else R.string.agents_yolo_off),
+                    on = store.yolo,
+                    turnOn = { store.updateYolo(true) },
+                    turnOff = { store.updateYolo(false) },
+                )
+            }
             items(AGENTS, key = { it.bin }) { agent ->
                 AgentRow(
                     agent = agent,

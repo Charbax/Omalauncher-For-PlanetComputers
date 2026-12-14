@@ -72,6 +72,9 @@
     <string name="awake_blackout_title" tools:ignore="MissingTranslation">display off · agents running</string>
     <string name="awake_blackout_hint" tools:ignore="MissingTranslation">tap screen or press any key to wake</string>
     <string name="linux_notification_running_awake" tools:ignore="MissingTranslation">Arch Linux · keeping agents awake</string>
+    <string name="agents_yolo_title" tools:ignore="MissingTranslation">YOLO mode (auto-accept)</string>
+    <string name="agents_yolo_on" tools:ignore="MissingTranslation">on · auto-accepts edits &amp; commands (agy, claude, codex, copilot, qwen, cursor)</string>
+    <string name="agents_yolo_off" tools:ignore="MissingTranslation">off · agents ask before edits &amp; commands</string>
 
     <string name="settings_shortcuts" tools:ignore="MissingTranslation">keyboard shortcuts</string>
     <string name="settings_shortcuts_subtitle" tools:ignore="MissingTranslation">%1$d custom Ctrl+Shift bindings · zoom &amp; window cycling</string>

@@ -94,7 +94,7 @@ class WorkspaceSpawner(
         val dir = (projectDir ?: lastProjectDir).trim().ifEmpty { "~" }
         setLastProject(dir)
         val agent = agentBin?.takeIf { it.isNotBlank() && it != SHELL_TOKEN }?.let { bin -> runtime.agents.installed.firstOrNull { it.bin == bin } }
-        val cmd = buildLaunchCommand(agent?.command, dir)
+        val cmd = buildLaunchCommand(agent?.let(runtime.agents::commandFor), dir)
         val title = agent?.name ?: "Terminal"
         runtime.terminal(cmd, title, agent)
     }
@@ -107,7 +107,7 @@ class WorkspaceSpawner(
         setLastProject(dir)
         val agent = agentBin?.takeIf { it.isNotBlank() && it != SHELL_TOKEN }?.let { bin -> runtime.agents.installed.firstOrNull { it.bin == bin } }
         val title = agent?.name ?: "bash"
-        val cmd = buildLaunchCommand(agent?.command, dir)
+        val cmd = buildLaunchCommand(agent?.let(runtime.agents::commandFor), dir)
         scope.launch {
             val targetPage = (runtime.widgets.pages.maxOrNull() ?: 2) + 1
             val fileName =
