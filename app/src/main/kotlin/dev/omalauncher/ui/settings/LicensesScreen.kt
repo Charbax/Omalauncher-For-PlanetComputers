@@ -4,6 +4,7 @@ import dev.omalauncher.ui.LocalPanelScrollEnd
 import androidx.annotation.StringRes
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.height
@@ -185,11 +186,34 @@ fun LicensesScreen(onDismiss: () -> Unit) {
     OverlayPanel(stringResource(R.string.licenses_title), onDismiss, contentWidth = ReadingWidth, scrollsUnderBars = true) {
         LazyColumn(contentPadding = LocalPanelScrollEnd.current, verticalArrangement = Arrangement.spacedBy(8.dp)) {
             item {
-                BasicText(
-                    stringResource(R.string.licenses_header, BuildConfig.VERSION_NAME),
-                    style = Mono.copy(color = Palette.muted, fontSize = TextSize.Small),
-                    modifier = Modifier.padding(horizontal = 4.dp, vertical = 4.dp),
-                )
+                val context = LocalContext.current
+                val headerParts = stringResource(R.string.licenses_header, BuildConfig.VERSION_NAME).split("\n\n", limit = 2)
+                Column(Modifier.padding(horizontal = 4.dp, vertical = 4.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                    BasicText(
+                        headerParts.first(),
+                        style = Mono.copy(color = Palette.muted, fontSize = TextSize.Small),
+                    )
+                    FlowRow(
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                        verticalArrangement = Arrangement.spacedBy(4.dp),
+                        itemVerticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        BasicText(
+                            stringResource(R.string.licenses_planet_fork),
+                            style = Mono.copy(color = Palette.foreground, fontSize = TextSize.Small),
+                        )
+                        BracketAction(stringResource(R.string.licenses_planet_github), Palette.accent) {
+                            context.openUrl("https://github.com/Charbax/Omalauncher-For-PlanetComputers")
+                        }
+                    }
+                    headerParts.getOrNull(1)?.let { rest ->
+                        BasicText(
+                            rest,
+                            Modifier.padding(top = 4.dp),
+                            style = Mono.copy(color = Palette.muted, fontSize = TextSize.Small),
+                        )
+                    }
+                }
             }
             items(COMPONENTS, key = { it.name }) { c ->
                 val expanded = open == c.name
