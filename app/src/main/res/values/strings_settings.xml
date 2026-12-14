@@ -60,9 +60,41 @@
     <string name="bg_sleep_no_matches" tools:ignore="MissingTranslation">no matching apps</string>
     <string name="bg_sleep_keep_awake" tools:ignore="MissingTranslation">[keep awake]</string>
     <string name="bg_sleep_will_sleep" tools:ignore="MissingTranslation">[sleep]</string>
-    <string name="wifi_guard_title" tools:ignore="MissingTranslation">wi-fi auto-reconnect (android 9)</string>
-    <string name="wifi_guard_on" tools:ignore="MissingTranslation">on · rescues dropped mesh wi-fi (%1$d recoveries)</string>
+    <string name="settings_wifi_guard" tools:ignore="MissingTranslation">wi-fi 2.4 ghz guard</string>
+    <string name="settings_wifi_guard_on" tools:ignore="MissingTranslation">on · %1$d locked to 2.4 ghz · %2$d recoveries</string>
+    <string name="settings_wifi_guard_off" tools:ignore="MissingTranslation">off · pin dual-band networks to 2.4 ghz &amp; auto-recover</string>
+    <string name="wifi_guard_screen_title" tools:ignore="MissingTranslation">wi-fi 2.4 ghz guard</string>
+    <string name="wifi_guard_title" tools:ignore="MissingTranslation">wi-fi 2.4 ghz lock &amp; auto-recover</string>
+    <string name="wifi_guard_on" tools:ignore="MissingTranslation">on · rescues dropped wi-fi (%1$d recoveries)</string>
+    <string name="wifi_guard_on_detail" tools:ignore="MissingTranslation">on · steers to 2.4 ghz &amp; auto-recovers (%1$d recoveries, %2$d radio resets)</string>
     <string name="wifi_guard_off" tools:ignore="MissingTranslation">off · android manages wi-fi reconnects</string>
+    <string name="wifi_guard_status_title" tools:ignore="MissingTranslation">current connection</string>
+    <string name="wifi_guard_status_off" tools:ignore="MissingTranslation">wi-fi is turned off</string>
+    <string name="wifi_guard_status_connected" tools:ignore="MissingTranslation">%1$s · %2$s (%3$d MHz) · %4$d dBm</string>
+    <string name="wifi_guard_status_disconnected" tools:ignore="MissingTranslation">disconnected · waiting for 2.4 ghz reconnect</string>
+    <string name="wifi_guard_recover_now" tools:ignore="MissingTranslation">recover now</string>
+    <string name="wifi_guard_reset_radio" tools:ignore="MissingTranslation">reset radio</string>
+    <string name="wifi_guard_location_title" tools:ignore="MissingTranslation">location permission needed</string>
+    <string name="wifi_guard_location_note" tools:ignore="MissingTranslation">android 9 requires location permission to scan nearby 2.4 ghz BSSIDs</string>
+    <string name="wifi_guard_grant_location" tools:ignore="MissingTranslation">grant location</string>
+    <string name="wifi_guard_open_settings" tools:ignore="MissingTranslation">open wi-fi settings</string>
+    <string name="wifi_guard_dismiss" tools:ignore="MissingTranslation">dismiss</string>
+    <string name="wifi_guard_pinned_title" tools:ignore="MissingTranslation">locked to 2.4 ghz (%1$d)</string>
+    <string name="wifi_guard_unpin" tools:ignore="MissingTranslation">unpin</string>
+    <string name="wifi_guard_nearby_title" tools:ignore="MissingTranslation">nearby networks</string>
+    <string name="wifi_guard_nearby_note" tools:ignore="MissingTranslation">lock any dual-band network to its 2.4 ghz radio so android 9 never stalls on 5 ghz</string>
+    <string name="wifi_guard_scan" tools:ignore="MissingTranslation">scan</string>
+    <string name="wifi_guard_scanning" tools:ignore="MissingTranslation">scanning…</string>
+    <string name="wifi_guard_no_networks" tools:ignore="MissingTranslation">no networks found yet — tap scan</string>
+    <string name="wifi_guard_pin_24" tools:ignore="MissingTranslation">pin 2.4 ghz</string>
+    <string name="wifi_guard_cancel" tools:ignore="MissingTranslation">cancel</string>
+    <string name="wifi_guard_forget_hint" tools:ignore="MissingTranslation">android settings currently owns "%1$s". tap open wi-fi settings, forget "%1$s" once, then enter the password below to lock it to 2.4 ghz</string>
+    <string name="wifi_guard_password_hint" tools:ignore="MissingTranslation">wi-fi password…</string>
+    <string name="wifi_guard_show" tools:ignore="MissingTranslation">show</string>
+    <string name="wifi_guard_hide" tools:ignore="MissingTranslation">hide</string>
+    <string name="wifi_guard_bssid_label" tools:ignore="MissingTranslation">BSSID: %1$s</string>
+    <string name="wifi_guard_pinned_bssid" tools:ignore="MissingTranslation">2.4 GHz · %1$s</string>
+    <string name="wifi_guard_lock_confirm" tools:ignore="MissingTranslation">lock to 2.4 ghz</string>
     <string name="awake_toast_on" tools:ignore="MissingTranslation">Stay awake · screen &amp; agents locked on</string>
     <string name="awake_toast_default" tools:ignore="MissingTranslation">Default timeout · normal screen sleep</string>
     <string name="awake_toast_display_off" tools:ignore="MissingTranslation">Display off · agents keep running</string>

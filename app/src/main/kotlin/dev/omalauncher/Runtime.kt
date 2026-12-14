@@ -536,7 +536,7 @@ class Runtime(
         screens = (screens - 1).coerceAtLeast(0)
         if (screens == 0) {
             proot.procShim.setActive(false)
-            wifiGuard.stop()
+            if (!stayAwake.holdingLocks) wifiGuard.stop()
         }
     }
 

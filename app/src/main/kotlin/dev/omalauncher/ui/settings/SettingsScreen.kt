@@ -94,6 +94,7 @@ fun SettingsScreen(
     onGestures: () -> Unit,
     onPermissions: () -> Unit,
     onBackgroundSleep: () -> Unit,
+    onWifiGuard: () -> Unit,
     onShortcuts: () -> Unit,
     onComputers: () -> Unit,
     onHallOfFame: () -> Unit,
@@ -178,6 +179,23 @@ fun SettingsScreen(
                     },
                     onBackgroundSleep,
                 ),
+                if (runtime.wifiGuard.supported) {
+                    SettingsRow(
+                        R.string.settings_wifi_guard,
+                        if (runtime.wifiGuard.enabled) {
+                            stringResource(
+                                R.string.settings_wifi_guard_on,
+                                runtime.wifiGuard.pinned.size,
+                                runtime.wifiGuard.recoveryCount,
+                            )
+                        } else {
+                            stringResource(R.string.settings_wifi_guard_off)
+                        },
+                        onWifiGuard,
+                    )
+                } else {
+                    null
+                },
                 SettingsRow(
                     R.string.settings_shortcuts,
                     stringResource(R.string.settings_shortcuts_subtitle, runtime.shortcuts.bindings.size),
