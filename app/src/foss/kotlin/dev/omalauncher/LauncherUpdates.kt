@@ -202,7 +202,7 @@ class LauncherUpdates(
         downloadProgress = 0
         scope.launch {
             try {
-                val apkFile = withContext(Dispatchers.IO) { downloadApk(url, ver) }
+                val apkFile = withContext(Dispatchers.IO) { downloadApk(url, ver) { pct -> scope.launch { downloadProgress = pct } } }
                 launchInstaller(apkFile)
             } catch (e: Exception) {
                 Log.w(TAG, "downloading APK update failed", e)
@@ -217,6 +217,7 @@ class LauncherUpdates(
     private fun downloadApk(
         url: String,
         targetVersion: String,
+        onProgress: (Int) -> Unit,
     ): File {
         val dir = File(context.cacheDir, "updates").apply { mkdirs() }
         val finalFile = File(dir, "Omalauncher-For-PlanetComputers-v$targetVersion.apk")
@@ -260,7 +261,7 @@ class LauncherUpdates(
                             val pct = ((readTotal * 100L) / total).toInt().coerceIn(0, 100)
                             if (pct != lastPct) {
                                 lastPct = pct
-                                downloadProgress = pct
+                                onProgress(pct)
                             }
                         }
                     }

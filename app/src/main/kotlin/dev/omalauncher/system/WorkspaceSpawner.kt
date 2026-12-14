@@ -141,7 +141,7 @@ class WorkspaceSpawner(
     }
 
     fun cycleWindows(currentId: String?): Boolean {
-        val am = context.getSystemService(ActivityManager::class.java)
+        val am = context.getSystemService(ActivityManager::class.java) ?: return false
         val tasks =
             am.appTasks.mapNotNull { task ->
                 val data = runCatching { task.taskInfo?.baseIntent?.data }.getOrNull() ?: return@mapNotNull null
@@ -170,7 +170,7 @@ class WorkspaceSpawner(
     }
 
     fun focusWindow(id: String): Boolean {
-        val am = context.getSystemService(ActivityManager::class.java)
+        val am = context.getSystemService(ActivityManager::class.java) ?: return false
         val match =
             am.appTasks.firstOrNull { task ->
                 val data = runCatching { task.taskInfo?.baseIntent?.data }.getOrNull()

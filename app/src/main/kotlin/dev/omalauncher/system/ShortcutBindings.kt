@@ -114,14 +114,19 @@ class ShortcutBindings(
 
     private fun load(): Map<Char, String> {
         if (!prefs.contains(KEY_SEEDED)) {
-            save(DEFAULT_BINDINGS.toSortedMap())
-            return DEFAULT_BINDINGS.toSortedMap()
+            val defaults = DEFAULT_BINDINGS.toSortedMap()
+            persist(defaults)
+            return defaults
         }
         return parseSerialized(prefs.getString(KEY_MAP, "").orEmpty())
     }
 
     private fun save(next: Map<Char, String>) {
         bindings = next
+        persist(next)
+    }
+
+    private fun persist(next: Map<Char, String>) {
         prefs.edit {
             putBoolean(KEY_SEEDED, true)
             putString(KEY_MAP, serialize(next))
