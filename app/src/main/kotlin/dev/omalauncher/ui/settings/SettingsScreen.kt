@@ -286,10 +286,10 @@ private fun UpdatesBox(
     val linuxPending = linux && (updates.pending?.count ?: 0) > 0
     val pending = markets.flatMap { m -> m.updates.map { m to it } }
     val (held, ready) = pending.partition { (m, e) -> m.edited(e) }
-    val busy = updates.job is JobState.Working || updates.checking || engine.updating || markets.any { it.loading } || launcher.checking || launcher.merging
+    val busy = updates.job is JobState.Working || updates.checking || engine.updating || markets.any { it.loading } || launcher.checking || launcher.merging || launcher.downloading
     val widgets = pending.isNotEmpty() || engine.updating || engine.updateError != null
     val upstreamPending = launcher.upstreamVersion != null || launcher.merging || launcher.mergeQueued || launcher.mergeError != null
-    val launcherShown = launcher.available || launcher.failed || upstreamPending
+    val launcherShown = launcher.available || launcher.failed || launcher.downloading || launcher.downloadError != null || upstreamPending
     var askingToken by remember { mutableStateOf(false) }
     var tokenInput by remember { mutableStateOf("") }
     if (!linux && !widgets && !launcherShown) return
@@ -327,8 +327,27 @@ private fun UpdatesBox(
         if (launcherShown) {
             // Play restarts the launcher, which would cut a running system or widget update off halfway.
             val launcherReady = launcher.available && !busy
-            val line = launcher.version?.let { stringResource(R.string.settings_launcher_update_github, BuildConfig.VERSION_NAME, it) } ?: stringResource(R.string.settings_launcher_update_available)
-            if (launcher.available) UpdateLines(listOf(line), launcherReady) { launcher.start(playScreen) }
+            val line =
+                when {
+                    launcher.downloading ->
+                        launcher.downloadProgress?.let { stringResource(R.string.settings_launcher_downloading_percent, it) }
+                            ?: stringResource(R.string.settings_launcher_downloading)
+                    launcher.version != null -> stringResource(R.string.settings_launcher_update_github, BuildConfig.VERSION_NAME, launcher.version!!)
+                    else -> stringResource(R.string.settings_launcher_update_available)
+                }
+            if (launcher.available || launcher.downloading) {
+                UpdateLines(listOf(line), launcherReady) { launcher.start(playScreen) }
+                if (launcher.canOpenReleaseNotes) {
+                    BasicText(
+                        stringResource(R.string.settings_launcher_read_more_github),
+                        Modifier.padding(top = 2.dp).clickable { launcher.openReleaseNotes() },
+                        style = Mono.copy(color = Palette.muted, fontSize = TextSize.Small),
+                    )
+                }
+            }
+            launcher.downloadError?.let { err ->
+                BasicText(err, Modifier.padding(top = 4.dp), style = Mono.copy(color = Palette.red, fontSize = TextSize.Small), maxLines = 3)
+            }
             if (launcher.failed) BasicText(stringResource(R.string.settings_launcher_update_failed), style = Mono.copy(color = Palette.red, fontSize = TextSize.Small))
             if (upstreamPending) {
                 Row(Modifier.padding(top = 6.dp), verticalAlignment = Alignment.CenterVertically) {

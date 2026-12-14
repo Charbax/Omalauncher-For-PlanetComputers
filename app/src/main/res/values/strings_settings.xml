@@ -141,7 +141,11 @@
     <string name="settings_launcher_update_available">a new Omalauncher is on Google Play</string>
     <string name="settings_launcher_update_failed">Google Play couldn\'t update Omalauncher</string>
     <!-- The running version and the newer one on GitHub releases (GitHub builds). -->
-    <string name="settings_launcher_update_github">Omalauncher %1$s → %2$s on GitHub</string>
+    <string name="settings_launcher_update_github">Omalauncher for Planet Computers %1$s → %2$s</string>
+    <string name="settings_launcher_read_more_github" tools:ignore="MissingTranslation">read more on github ↗</string>
+    <string name="settings_launcher_downloading" tools:ignore="MissingTranslation">downloading update…</string>
+    <string name="settings_launcher_downloading_percent" tools:ignore="MissingTranslation">downloading update %1$d%%…</string>
+    <string name="settings_launcher_allow_install" tools:ignore="MissingTranslation">allow \"Install unknown apps\" for Omalauncher for Planet Computers, then tap update again</string>
     <string name="settings_launcher_upstream_available" tools:ignore="MissingTranslation">upstream Omalauncher %1$s → %2$s available</string>
     <string name="settings_launcher_merge_build" tools:ignore="MissingTranslation">merge &amp; build</string>
     <string name="settings_launcher_merging" tools:ignore="MissingTranslation">triggering build…</string>
@@ -150,8 +154,8 @@
     <string name="settings_launcher_token_hint" tools:ignore="MissingTranslation">GitHub token (Actions write)…</string>
     <string name="settings_launcher_token_save" tools:ignore="MissingTranslation">save &amp; merge</string>
     <string name="settings_launcher_token_cancel" tools:ignore="MissingTranslation">cancel</string>
-    <string name="settings_launcher_notify_fork_title" tools:ignore="MissingTranslation">Omalauncher %1$s ready to install</string>
-    <string name="settings_launcher_notify_fork_body" tools:ignore="MissingTranslation">open Settings › System Updates to install your Planet Computers build</string>
+    <string name="settings_launcher_notify_fork_title" tools:ignore="MissingTranslation">Omalauncher for Planet Computers %1$s ready</string>
+    <string name="settings_launcher_notify_fork_body" tools:ignore="MissingTranslation">open Settings › System Updates and tap update to install</string>
     <string name="settings_launcher_notify_upstream_title" tools:ignore="MissingTranslation">Upstream Omalauncher %1$s released</string>
     <string name="settings_launcher_notify_upstream_body" tools:ignore="MissingTranslation">open Settings › System Updates to merge &amp; build into your fork</string>
     <string name="settings_update_all">update all</string>

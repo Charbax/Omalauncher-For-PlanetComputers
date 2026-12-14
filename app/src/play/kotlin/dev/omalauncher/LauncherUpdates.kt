@@ -37,6 +37,10 @@ class LauncherUpdates(
     /** Play doesn't say the newer version's name. */
     val version: String? = null
 
+    val downloading = false
+    val downloadProgress: Int? = null
+    val downloadError: String? = null
+    val canOpenReleaseNotes = false
     val upstreamVersion: String? = null
     val merging = false
     val mergeQueued = false
@@ -49,6 +53,8 @@ class LauncherUpdates(
     fun triggerUpstreamMerge() {}
 
     fun openWorkflows() {}
+
+    fun openReleaseNotes() {}
 
     /** Play answers from its own cache. */
     @Suppress("UNUSED_PARAMETER")

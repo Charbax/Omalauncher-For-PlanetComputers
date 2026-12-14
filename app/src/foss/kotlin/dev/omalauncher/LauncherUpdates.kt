@@ -1,13 +1,17 @@
 package dev.omalauncher
 
 import android.content.Context
+import android.content.Intent
+import android.provider.Settings
 import android.util.Log
 import androidx.activity.result.ActivityResultLauncher
 import androidx.activity.result.IntentSenderRequest
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import androidx.core.content.FileProvider
 import androidx.core.content.edit
+import androidx.core.net.toUri
 import dev.omalauncher.net.httpGet
 import dev.omalauncher.net.openHttp
 import dev.omalauncher.system.installerOf
@@ -18,18 +22,27 @@ import kotlinx.coroutines.MainScope
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import org.json.JSONArray
+import java.io.File
 import java.io.IOException
+import java.net.HttpURLConnection
 
 /** An install an F-Droid client made never asks GitHub: F-Droid ships each release some days later and updates it itself. */
 class LauncherUpdates(
     private val context: Context,
 ) {
+    data class ReleaseInfo(
+        val version: String,
+        val htmlUrl: String,
+        val apkUrl: String?,
+    )
+
     private val fromFdroid = installerOf(context) in FDROID_CLIENTS
     private val prefs = context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
     private val scope = MainScope()
     private var checkedAt = 0L
 
     private var page: String? = null
+    private var apkUrl: String? = null
     private var upstreamPage: String? = null
 
     var available by mutableStateOf(false)
@@ -38,10 +51,21 @@ class LauncherUpdates(
     var checking by mutableStateOf(false)
         private set
 
+    var downloading by mutableStateOf(false)
+        private set
+
+    var downloadProgress by mutableStateOf<Int?>(null)
+        private set
+
+    var downloadError by mutableStateOf<String?>(null)
+        private set
+
     val failed = false
 
     var version by mutableStateOf<String?>(null)
         private set
+
+    val canOpenReleaseNotes get() = page != null
 
     var upstreamVersion by mutableStateOf<String?>(null)
         private set
@@ -76,15 +100,16 @@ class LauncherUpdates(
                 val forkResult =
                     runCatching {
                         val json = withContext(Dispatchers.IO) { String(httpGet(RELEASES)) }
-                        newerRelease(json, BuildConfig.VERSION_NAME)
+                        newerReleaseInfo(json, BuildConfig.VERSION_NAME)
                     }.getOrNull()
-                page = forkResult?.second
-                version = forkResult?.first
+                page = forkResult?.htmlUrl
+                apkUrl = forkResult?.apkUrl
+                version = forkResult?.version
                 available = forkResult != null
 
                 val upstreamResult =
                     if (hasSyncToken) {
-                        val baseline = forkResult?.first ?: BuildConfig.VERSION_NAME
+                        val baseline = forkResult?.version ?: BuildConfig.VERSION_NAME
                         runCatching {
                             val json = withContext(Dispatchers.IO) { String(httpGet(UPSTREAM_RELEASES)) }
                             newerRelease(json, baseline)
@@ -95,7 +120,7 @@ class LauncherUpdates(
                 upstreamVersion = upstreamResult?.first
                 upstreamPage = upstreamResult?.second
 
-                forkResult?.first?.let { v -> notifyOnce(KEY_NOTIFIED_FORK, v, fork = true) }
+                forkResult?.version?.let { v -> notifyOnce(KEY_NOTIFIED_FORK, v, fork = true) }
                 if (hasSyncToken) upstreamResult?.first?.let { v -> notifyOnce(KEY_NOTIFIED_UPSTREAM, v, fork = false) }
                 checkedAt = System.currentTimeMillis()
             } catch (e: Exception) {
@@ -150,10 +175,115 @@ class LauncherUpdates(
         if (!context.openUrl(url)) Log.w(TAG, "no app opens $url")
     }
 
-    @Suppress("UNUSED_PARAMETER")
-    fun start(launcher: ActivityResultLauncher<IntentSenderRequest>) {
+    fun openReleaseNotes() {
         val target = page ?: return
         if (!context.openUrl(target)) Log.w(TAG, "no app opens $target")
+    }
+
+    @Suppress("UNUSED_PARAMETER")
+    fun start(launcher: ActivityResultLauncher<IntentSenderRequest>) {
+        if (downloading) return
+        val url = apkUrl
+        val ver = version
+        if (url == null || ver == null) {
+            openReleaseNotes()
+            return
+        }
+        downloadError = null
+        if (!context.packageManager.canRequestPackageInstalls()) {
+            downloadError = context.getString(R.string.settings_launcher_allow_install)
+            val intent =
+                Intent(Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES, "package:${context.packageName}".toUri())
+                    .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+            runCatching { context.startActivity(intent) }
+            return
+        }
+        downloading = true
+        downloadProgress = 0
+        scope.launch {
+            try {
+                val apkFile = withContext(Dispatchers.IO) { downloadApk(url, ver) }
+                launchInstaller(apkFile)
+            } catch (e: Exception) {
+                Log.w(TAG, "downloading APK update failed", e)
+                downloadError = e.message ?: context.getString(R.string.settings_launcher_update_failed)
+            } finally {
+                downloading = false
+                downloadProgress = null
+            }
+        }
+    }
+
+    private fun downloadApk(
+        url: String,
+        targetVersion: String,
+    ): File {
+        val dir = File(context.cacheDir, "updates").apply { mkdirs() }
+        val finalFile = File(dir, "Omalauncher-For-PlanetComputers-v$targetVersion.apk")
+        val tmpFile = File(dir, "Omalauncher-For-PlanetComputers-v$targetVersion.apk.tmp")
+        dir.listFiles().orEmpty().filter { it != finalFile && it != tmpFile }.forEach { runCatching { it.delete() } }
+
+        var currentUrl = url
+        var redirects = 0
+        var conn: HttpURLConnection
+        while (true) {
+            conn = openHttp(currentUrl, connectTimeout = 15_000, readTimeout = 60_000)
+            conn.instanceFollowRedirects = false
+            conn.useCaches = false
+            val code = conn.responseCode
+            if (code in 300..399) {
+                val loc = conn.getHeaderField("Location") ?: throw IOException("Redirect without Location")
+                conn.disconnect()
+                if (++redirects > 6) throw IOException("Too many redirects")
+                currentUrl = loc
+                continue
+            }
+            if (code != 200) {
+                conn.disconnect()
+                throw IOException("HTTP $code downloading update")
+            }
+            break
+        }
+        try {
+            val total = conn.contentLengthLong
+            var readTotal = 0L
+            var lastPct = -1
+            conn.inputStream.use { input ->
+                tmpFile.outputStream().use { out ->
+                    val buf = ByteArray(32 * 1024)
+                    while (true) {
+                        val n = input.read(buf)
+                        if (n <= 0) break
+                        out.write(buf, 0, n)
+                        readTotal += n
+                        if (total > 0) {
+                            val pct = ((readTotal * 100L) / total).toInt().coerceIn(0, 100)
+                            if (pct != lastPct) {
+                                lastPct = pct
+                                downloadProgress = pct
+                            }
+                        }
+                    }
+                }
+            }
+        } catch (e: Exception) {
+            runCatching { tmpFile.delete() }
+            throw e
+        } finally {
+            conn.disconnect()
+        }
+        if (finalFile.exists()) finalFile.delete()
+        if (!tmpFile.renameTo(finalFile)) throw IOException("Could not save downloaded APK")
+        return finalFile
+    }
+
+    private fun launchInstaller(apkFile: File) {
+        val uri = FileProvider.getUriForFile(context, context.packageName + ".files", apkFile)
+        val intent =
+            Intent(Intent.ACTION_VIEW)
+                .setDataAndType(uri, APK_MIME)
+                .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_ACTIVITY_NEW_TASK)
+        context.startActivity(intent)
     }
 
     @Suppress("UNUSED_PARAMETER")
@@ -190,6 +320,7 @@ class LauncherUpdates(
         const val DISPATCH_URL = "https://api.github.com/repos/$FORK_REPO/actions/workflows/sync-upstream.yml/dispatches"
         const val WORKFLOWS_URL = "https://github.com/$FORK_REPO/actions/workflows/sync-upstream.yml"
         const val CHECK_EVERY = 60 * 60_000L
+        private const val APK_MIME = "application/vnd.android.package-archive"
 
         private const val PREFS_NAME = "launcher_updates"
         private const val KEY_SYNC_TOKEN = "github_sync_token"
@@ -205,18 +336,36 @@ class LauncherUpdates(
         fun newerRelease(
             json: String,
             current: String,
-        ): Pair<String, String>? {
+        ): Pair<String, String>? = newerReleaseInfo(json, current)?.let { it.version to it.htmlUrl }
+
+        fun newerReleaseInfo(
+            json: String,
+            current: String,
+        ): ReleaseInfo? {
             val releases = JSONArray(json)
             val versions =
                 (0 until releases.length()).mapNotNull { i ->
                     val r = releases.getJSONObject(i)
                     if (r.optBoolean("draft") || r.optBoolean("prerelease")) return@mapNotNull null
                     val version = TAG_VERSION.matchEntire(r.optString("tag_name"))?.groupValues?.get(1) ?: return@mapNotNull null
-                    version to r.optString("html_url")
+                    val assets = r.optJSONArray("assets")
+                    var apk: String? = null
+                    if (assets != null) {
+                        for (j in 0 until assets.length()) {
+                            val asset = assets.optJSONObject(j) ?: continue
+                            val name = asset.optString("name")
+                            val dl = asset.optString("browser_download_url")
+                            if (name.endsWith(".apk", ignoreCase = true) && dl.startsWith("https://")) {
+                                apk = dl
+                                break
+                            }
+                        }
+                    }
+                    ReleaseInfo(version, r.optString("html_url"), apk)
                 }
             return versions
-                .filter { compareVersions(it.first, current) > 0 }
-                .maxWithOrNull { a, b -> compareVersions(a.first, b.first) }
+                .filter { compareVersions(it.version, current) > 0 }
+                .maxWithOrNull { a, b -> compareVersions(a.version, b.version) }
         }
 
         fun compareVersions(

@@ -11,4 +11,6 @@
     <external-path name="phone" path="." />
     <!-- QR codes of widgets, for sharing as an image. -->
     <cache-path name="share" path="share/" />
+    <!-- Downloaded APK updates for in-app self-update installer. -->
+    <cache-path name="updates" path="updates/" />
 </paths>
