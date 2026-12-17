@@ -28,6 +28,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.stringResource
+import dev.omalauncher.theme.Palette
 import androidx.compose.ui.unit.dp
 import dev.omalauncher.R
 import dev.omalauncher.system.StayAwake

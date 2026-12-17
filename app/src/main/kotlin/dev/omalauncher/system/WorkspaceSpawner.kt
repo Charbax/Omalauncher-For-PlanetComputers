@@ -7,7 +7,7 @@ import androidx.compose.runtime.snapshotFlow
 import androidx.core.content.edit
 import dev.omalauncher.Runtime
 import dev.omalauncher.linux.shellQuote
-import dev.omalauncher.ui.ImmersiveMode
+import dev.omalauncher.system.ImmersiveMode
 import dev.omalauncher.upgrade.writeAtomically
 import dev.omalauncher.widgets.lang.Lst
 import dev.omalauncher.widgets.lang.Num
