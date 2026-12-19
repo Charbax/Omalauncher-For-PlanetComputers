@@ -187,6 +187,7 @@ fun HomeScreen(
                 "drawer" -> state.open()
                 "settings" -> state.show()
                 "sleep" -> state.show(SettingsPage.BackgroundSleep)
+                "keymapping" -> state.show(SettingsPage.KeyMapping)
                 "shortcuts" -> state.show(SettingsPage.Shortcuts)
                 "lock" -> if (runtime.gestures.canLock && !ScreenAgent.lock()) state.show(SettingsPage.Permissions)
                 else ->

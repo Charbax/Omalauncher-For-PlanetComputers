@@ -93,7 +93,7 @@ private fun SettingsPage(
                 onPermissions = { stack.push(SettingsPage.Permissions) },
                 onBackgroundSleep = { stack.push(SettingsPage.BackgroundSleep) },
                 onWifiGuard = { stack.push(SettingsPage.WifiGuard) },
-                onShortcuts = { stack.push(SettingsPage.Shortcuts) },
+                onKeyMapping = { stack.push(SettingsPage.KeyMapping) },
                 onComputers = { stack.push(SettingsPage.Computers) },
                 onHallOfFame = { stack.push(SettingsPage.HallOfFame) },
             )
@@ -132,7 +132,8 @@ private fun SettingsPage(
         SettingsPage.Permissions -> PermissionsScreen(runtime, onDismiss = close)
         SettingsPage.BackgroundSleep -> BackgroundSleepScreen(runtime, onDismiss = close)
         SettingsPage.WifiGuard -> WifiGuardScreen(runtime, onDismiss = close)
-        SettingsPage.Shortcuts -> ShortcutsScreen(runtime, onDismiss = close)
+        SettingsPage.KeyMapping -> KeyMappingScreen(runtime, initialTab = KeyMappingTab.Keyboard, onDismiss = close)
+        SettingsPage.Shortcuts -> KeyMappingScreen(runtime, initialTab = KeyMappingTab.Shortcuts, onDismiss = close)
         SettingsPage.Computers -> LinkedComputersScreen(runtime, onDismiss = close, onLinux = { stack.push(SettingsPage.Linux) })
         SettingsPage.HallOfFame -> HallOfFameScreen(runtime.hallOfFame, onDismiss = close)
     }

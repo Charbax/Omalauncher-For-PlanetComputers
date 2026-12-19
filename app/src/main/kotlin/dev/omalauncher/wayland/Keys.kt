@@ -17,6 +17,14 @@ object Keys {
     const val KEY_RIGHTALT = 100
     const val KEY_LEFTMETA = 125
     const val KEY_RIGHTMETA = 126
+    const val KEY_FN = 464
+
+    private val letterEvdev: Map<Char, Int> =
+        buildMap {
+            for ((row, start) in listOf("qwertyuiop" to 16, "asdfghjkl" to 30, "zxcvbnm" to 44)) {
+                row.forEachIndexed { i, c -> put(c, start + i) }
+            }
+        }
 
     private val byKeyCode =
         buildMap {
@@ -70,6 +78,10 @@ object Keys {
         }
 
     fun evdev(event: KeyEvent): Int? = byKeyCode[event.keyCode]
+
+    fun evdevForKeyCode(keyCode: Int): Int? = byKeyCode[keyCode]
+
+    fun evdevForAsciiLetter(c: Char): Int? = letterEvdev[c.lowercaseChar()]
 
     fun isModifier(code: Int) = modifierBit(code) != 0
 

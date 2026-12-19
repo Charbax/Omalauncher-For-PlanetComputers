@@ -56,6 +56,7 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.LifecycleResumeEffect
 import dev.omalauncher.system.AppLanguage
 import dev.omalauncher.system.HomeRole
+import dev.omalauncher.system.PlanetModel
 import dev.omalauncher.BuildConfig
 import dev.omalauncher.net.LocalNetwork
 import dev.omalauncher.R
@@ -99,7 +100,7 @@ fun SettingsScreen(
     onPermissions: () -> Unit,
     onBackgroundSleep: () -> Unit,
     onWifiGuard: () -> Unit,
-    onShortcuts: () -> Unit,
+    onKeyMapping: () -> Unit,
     onComputers: () -> Unit,
     onHallOfFame: () -> Unit,
 ) {
@@ -145,6 +146,24 @@ fun SettingsScreen(
                     R.string.settings_gestures,
                     stringResource(R.string.settings_gestures_subtitle, runtime.gestureLabel(runtime.gestures.swipeUp), runtime.gestureLabel(runtime.gestures.swipeDown)),
                     onGestures,
+                ),
+                SettingsRow(
+                    R.string.settings_key_mapping,
+                    if (runtime.planetKeyboard.effectiveModel == PlanetModel.STANDARD) {
+                        stringResource(
+                            R.string.settings_key_mapping_subtitle_standard,
+                            runtime.planetKeyboard.effectiveModel.displayName,
+                            runtime.shortcuts.bindings.size,
+                        )
+                    } else {
+                        stringResource(
+                            R.string.settings_key_mapping_subtitle,
+                            runtime.planetKeyboard.effectiveModel.displayName,
+                            runtime.planetKeyboard.effectiveLayout.code,
+                            runtime.shortcuts.bindings.size,
+                        )
+                    },
+                    onKeyMapping,
                 ),
                 languageRow(),
                 SettingsRow(R.string.settings_linux, linuxStatus, onLinux),
@@ -200,11 +219,6 @@ fun SettingsScreen(
                 } else {
                     null
                 },
-                SettingsRow(
-                    R.string.settings_shortcuts,
-                    stringResource(R.string.settings_shortcuts_subtitle, runtime.shortcuts.bindings.size),
-                    onShortcuts,
-                ),
                 SettingsRow(R.string.settings_android, stringResource(R.string.settings_android_subtitle)) {
                     context.startActivity(Intent(Settings.ACTION_SETTINGS).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
                 },

@@ -114,6 +114,7 @@ import dev.omalauncher.linux.LinuxAppCatalog
 import dev.omalauncher.storage.LauncherData
 import dev.omalauncher.storage.PhoneFolders
 import dev.omalauncher.system.BackgroundSleeper
+import dev.omalauncher.system.PlanetKeyboardConfig
 import dev.omalauncher.system.ShortcutBindings
 import dev.omalauncher.system.StayAwake
 import dev.omalauncher.system.WifiGuard
@@ -234,6 +235,8 @@ class Runtime(
     val wifiGuard = WifiGuard(context, scope)
 
     val shortcuts = ShortcutBindings(context)
+
+    val planetKeyboard = PlanetKeyboardConfig(context).also { keyboard.planetKeyboard = it }
 
     val terminalWindows = TerminalWindows(proot, scope, FontFilesCache { File(context.cacheDir, "terminal-fonts") })
 

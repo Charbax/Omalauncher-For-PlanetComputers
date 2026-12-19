@@ -108,9 +108,55 @@
     <string name="agents_yolo_on" tools:ignore="MissingTranslation">on · auto-accepts edits &amp; commands (agy, claude, codex, copilot, qwen, cursor)</string>
     <string name="agents_yolo_off" tools:ignore="MissingTranslation">off · agents ask before edits &amp; commands</string>
 
-    <string name="settings_shortcuts" tools:ignore="MissingTranslation">keyboard shortcuts</string>
-    <string name="settings_shortcuts_subtitle" tools:ignore="MissingTranslation">%1$d custom Ctrl+Shift bindings · zoom &amp; window cycling</string>
-    <string name="shortcuts_title" tools:ignore="MissingTranslation">keyboard shortcuts</string>
+    <string name="settings_key_mapping" tools:ignore="MissingTranslation">key mapping</string>
+    <string name="settings_key_mapping_subtitle" tools:ignore="MissingTranslation">%1$s · %2$s · %3$d shortcuts</string>
+    <string name="settings_key_mapping_subtitle_standard" tools:ignore="MissingTranslation">%1$s · %2$d shortcuts</string>
+    <string name="key_mapping_title" tools:ignore="MissingTranslation">key mapping</string>
+    <string name="key_mapping_tab_keyboard" tools:ignore="MissingTranslation">keyboard</string>
+    <string name="key_mapping_tab_reference" tools:ignore="MissingTranslation">character guide</string>
+    <string name="key_mapping_tab_shortcuts" tools:ignore="MissingTranslation">shortcuts</string>
+    <string name="key_mapping_detected_title" tools:ignore="MissingTranslation">detected hardware</string>
+    <string name="key_mapping_detected_model" tools:ignore="MissingTranslation">model: %1$s (%2$s)</string>
+    <string name="key_mapping_detected_input" tools:ignore="MissingTranslation">keyboard input: %1$s</string>
+    <string name="key_mapping_detected_input_none" tools:ignore="MissingTranslation">keyboard input: none reported</string>
+    <string name="key_mapping_detected_layout" tools:ignore="MissingTranslation">layout: %1$s (%2$s)</string>
+    <string name="key_mapping_active_summary" tools:ignore="MissingTranslation">active: %1$s · %2$s (%3$s)</string>
+    <string name="key_mapping_active_standard" tools:ignore="MissingTranslation">active: %1$s (%2$s)</string>
+    <string name="key_mapping_mode_auto" tools:ignore="MissingTranslation">auto</string>
+    <string name="key_mapping_mode_manual" tools:ignore="MissingTranslation">manual override</string>
+    <string name="key_mapping_rescan" tools:ignore="MissingTranslation">rescan</string>
+    <string name="key_mapping_model_title" tools:ignore="MissingTranslation">keyboard model</string>
+    <string name="key_mapping_model_note" tools:ignore="MissingTranslation">auto detects Cosmo Communicator and Astro Slide 5G from Build properties and the AW9523 Integrated keyboard driver; override manually below if needed</string>
+    <string name="key_mapping_model_auto" tools:ignore="MissingTranslation">Auto (%1$s)</string>
+    <string name="key_mapping_layout_title" tools:ignore="MissingTranslation">regional layout (%1$d official Planet layouts)</string>
+    <string name="key_mapping_layout_note" tools:ignore="MissingTranslation">Planet hardware uses one physical key matrix across all regions; Android detects regional layout from KeyCharacterMap when configured, otherwise falls back to system locale</string>
+    <string name="key_mapping_layout_auto" tools:ignore="MissingTranslation">Auto (%1$s)</string>
+    <string name="key_mapping_layout_search_hint" tools:ignore="MissingTranslation">filter layouts (UK, US, DE, FR, CH, IT, JP, RU, ES…)</string>
+    <string name="key_mapping_badge_active" tools:ignore="MissingTranslation">[active]</string>
+    <string name="key_mapping_badge_detected" tools:ignore="MissingTranslation">detected</string>
+    <string name="key_mapping_source_build" tools:ignore="MissingTranslation">device build</string>
+    <string name="key_mapping_source_input" tools:ignore="MissingTranslation">input device</string>
+    <string name="key_mapping_source_kcm" tools:ignore="MissingTranslation">KeyCharacterMap</string>
+    <string name="key_mapping_source_locale" tools:ignore="MissingTranslation">system locale</string>
+    <string name="key_mapping_source_default" tools:ignore="MissingTranslation">default fallback</string>
+    <string name="key_mapping_source_none" tools:ignore="MissingTranslation">not Planet hardware</string>
+    <string name="key_mapping_ref_header" tools:ignore="MissingTranslation">%1$s · %2$s</string>
+    <string name="key_mapping_ref_search_hint" tools:ignore="MissingTranslation">search character or key (-, =, |, [, F1, Home…)</string>
+    <string name="key_mapping_ref_terminal_title" tools:ignore="MissingTranslation">essential terminal &amp; coding symbols</string>
+    <string name="key_mapping_ref_nav_summary" tools:ignore="MissingTranslation">Shift+Fn+1..0 = F1..F10 · Fn+Up/Down = PgUp/PgDn · Fn+Left/Right = Home/End · Shift+Del = Forward Delete · Fn+Tab = Caps Lock</string>
+    <string name="key_mapping_ref_launcher_note" tools:ignore="MissingTranslation">Omalauncher reserves Fn+Z (Stay Awake) and Fn+X (Display Off) globally; Left Ctrl acts as Super for launcher shortcuts while keeping Ctrl+C/D/W/Z/R/B in terminals</string>
+    <string name="key_mapping_ref_row_num" tools:ignore="MissingTranslation">number row (1–0)</string>
+    <string name="key_mapping_ref_row_top" tools:ignore="MissingTranslation">top row (Q–P)</string>
+    <string name="key_mapping_ref_row_home" tools:ignore="MissingTranslation">home row (A–\')</string>
+    <string name="key_mapping_ref_row_bot" tools:ignore="MissingTranslation">bottom row (Z–.)</string>
+    <string name="key_mapping_ref_row_nav" tools:ignore="MissingTranslation">control &amp; arrow keys</string>
+    <string name="key_mapping_ref_col_key" tools:ignore="MissingTranslation">KEY</string>
+    <string name="key_mapping_ref_col_plain" tools:ignore="MissingTranslation">PLAIN</string>
+    <string name="key_mapping_ref_col_shift" tools:ignore="MissingTranslation">SHIFT</string>
+    <string name="key_mapping_ref_col_fn" tools:ignore="MissingTranslation">FN</string>
+    <string name="key_mapping_ref_col_sfn" tools:ignore="MissingTranslation">SH+FN</string>
+    <string name="key_mapping_ref_dual_group" tools:ignore="MissingTranslation">%1$s script: %2$s / %3$s</string>
+    <string name="key_mapping_ref_no_matches" tools:ignore="MissingTranslation">no matching keys or symbols</string>
     <string name="shortcuts_builtin_title" tools:ignore="MissingTranslation">built-in hardware keyboard shortcuts</string>
     <string name="shortcuts_builtin_list" tools:ignore="MissingTranslation">Fn+Z stay awake / default · Fn+X display off (agents keep running) · Ctrl+1..9 workspaces · Ctrl+F full screen · Ctrl+Tab cycle agent windows · Ctrl +/-/0 terminal zoom · Ctrl+T terminal · Ctrl+D drawer · Ctrl+Esc leave tile</string>
     <string name="shortcuts_custom_title" tools:ignore="MissingTranslation">custom Ctrl+Shift shortcuts</string>

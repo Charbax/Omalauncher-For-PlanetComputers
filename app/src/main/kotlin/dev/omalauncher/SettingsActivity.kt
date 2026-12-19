@@ -90,6 +90,8 @@ enum class SettingsPage {
 
     WifiGuard,
 
+    KeyMapping,
+
     Shortcuts,
 
     Computers,

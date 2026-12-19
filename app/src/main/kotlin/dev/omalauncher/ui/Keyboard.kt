@@ -8,6 +8,7 @@ import android.os.Handler
 import android.os.Looper
 import android.provider.Settings
 import android.text.InputType
+import android.view.KeyCharacterMap
 import android.view.KeyEvent
 import android.view.View
 import android.view.accessibility.AccessibilityNodeInfo
@@ -25,6 +26,8 @@ import androidx.core.view.ViewCompat
 import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.accessibility.AccessibilityNodeInfoCompat
 import androidx.core.view.accessibility.AccessibilityNodeInfoCompat.AccessibilityActionCompat
+import dev.omalauncher.system.PlanetKeyTranslator
+import dev.omalauncher.system.PlanetKeyboardConfig
 import dev.omalauncher.theme.Style
 import dev.omalauncher.wayland.GuestImages
 import dev.omalauncher.wayland.Keys
@@ -59,6 +62,10 @@ class KeyboardBridge(
 ) {
     var onShortcut: (Int) -> Boolean = { false }
 
+    var planetKeyboard: PlanetKeyboardConfig? = null
+
+    private val planetTranslator = PlanetKeyTranslator()
+
     var flush: () -> Unit = {}
 
     var target: KeyTarget? = null
@@ -83,8 +90,49 @@ class KeyboardBridge(
         // Volume buttons stay Android's; their scancodes would otherwise reach the window as KEY_VOLUMEUP/DOWN. So do
         // Back and a gamepad's buttons: B is Back once nothing takes it, the way out of a window or a terminal tile.
         if (event.keyCode in volumeKeys || event.keyCode == KeyEvent.KEYCODE_BACK || KeyEvent.isGamepadButton(event.keyCode)) return false
-        val code = Keys.evdev(event) ?: event.scanCode.takeIf { it > 0 } ?: return false
         if (wm.focused == null && target == null) return false
+        val config = planetKeyboard
+        val device = event.device
+        val isVirtual = device?.isVirtual == true || event.deviceId == KeyCharacterMap.VIRTUAL_KEYBOARD
+        val appliesToPlanet = config?.appliesToDevice(device?.name, isVirtual) == true
+        val unicode = if (event.action == KeyEvent.ACTION_DOWN) event.unicodeChar else 0
+        when (
+            val translated =
+                planetTranslator.translate(
+                    keyCode = event.keyCode,
+                    scanCode = event.scanCode,
+                    action = event.action,
+                    repeatCount = event.repeatCount,
+                    metaState = event.metaState,
+                    unicodeChar = unicode,
+                    layout = config?.effectiveLayout,
+                    appliesToPlanet = appliesToPlanet,
+                )
+        ) {
+            PlanetKeyTranslator.Result.Consume -> return true
+            PlanetKeyTranslator.Result.PassToAndroid -> return false
+            is PlanetKeyTranslator.Result.TypeText -> {
+                typePlanetText(translated.text, event.metaState, translated.ctrl || translated.alt || translated.meta)
+                return true
+            }
+            is PlanetKeyTranslator.Result.TapSpecial -> {
+                tapPlanetSpecial(translated.evdev, translated.consumesShift, event.metaState)
+                return true
+            }
+            is PlanetKeyTranslator.Result.RemapModified -> {
+                val code = translated.evdev
+                if (!Keys.isModifier(code)) {
+                    holdImplied(event.metaState)
+                } else if (event.action == KeyEvent.ACTION_DOWN) {
+                    implied -= code
+                }
+                forward(event, code)
+                if (event.action == KeyEvent.ACTION_UP) liftImplied()
+                return true
+            }
+            PlanetKeyTranslator.Result.PassThrough -> Unit
+        }
+        val code = Keys.evdev(event) ?: event.scanCode.takeIf { it > 0 } ?: return false
         if (!Keys.isModifier(code)) {
             holdImplied(event.metaState)
         } else if (event.action == KeyEvent.ACTION_DOWN) {
@@ -93,6 +141,54 @@ class KeyboardBridge(
         forward(event, code)
         if (event.action == KeyEvent.ACTION_UP) liftImplied()
         return true
+    }
+
+    private fun typePlanetText(
+        text: String,
+        metaState: Int,
+        hasModifier: Boolean,
+    ) {
+        if (!hasModifier) {
+            type(text)
+            return
+        }
+        val nonShiftMeta = metaState and (KeyEvent.META_SHIFT_ON or KeyEvent.META_SHIFT_LEFT_ON or KeyEvent.META_SHIFT_RIGHT_ON).inv()
+        holdImplied(nonShiftMeta)
+        for (cp in text.codePoints().toArray()) {
+            val mapped = if (cp <= 0xffff) KeyNames.forChar(cp.toChar()) else null
+            if (mapped == null) {
+                if (!Character.isISOControl(cp)) target?.typeCodePoint(cp) ?: wm.server.postInput { typeCodePoint(cp) }
+                continue
+            }
+            val (code, shift) = mapped
+            val heldShifts = down.filter { it == Keys.KEY_LEFTSHIFT || it == Keys.KEY_RIGHTSHIFT }
+            withLatched {
+                for ((k, pressed) in typingKeys(code, shift, heldShifts)) key(k, pressed)
+            }
+        }
+        liftImplied()
+    }
+
+    private fun tapPlanetSpecial(
+        evdev: Int,
+        consumesShift: Boolean,
+        metaState: Int,
+    ) {
+        val heldShifts = if (consumesShift) down.filter { it == Keys.KEY_LEFTSHIFT || it == Keys.KEY_RIGHTSHIFT } else emptyList()
+        val modMask =
+            if (consumesShift) {
+                metaState and (KeyEvent.META_SHIFT_ON or KeyEvent.META_SHIFT_LEFT_ON or KeyEvent.META_SHIFT_RIGHT_ON).inv()
+            } else {
+                metaState
+            }
+        holdImplied(modMask)
+        heldShifts.forEach { key(it, false) }
+        withLatched {
+            key(evdev, true)
+            key(evdev, false)
+        }
+        heldShifts.forEach { key(it, true) }
+        liftImplied()
     }
 
     private fun forward(
@@ -237,7 +333,10 @@ class KeyboardBridge(
 
     private fun liftImplied() = implied.toList().forEach { key(it, false) }
 
-    fun releaseHeld() = down.toList().forEach { key(it, false) }
+    fun releaseHeld() {
+        planetTranslator.reset()
+        down.toList().forEach { key(it, false) }
+    }
 
     private val down = mutableSetOf<Int>()
 
