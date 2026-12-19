@@ -115,7 +115,7 @@ class StayAwake(
         }
         backgroundHold = true
         syncLocks()
-        if (ScreenLock.on && ScreenLock.lock()) {
+        if (ScreenAgent.on && ScreenAgent.lock()) {
             showToast(context.getString(R.string.awake_toast_display_off), ToastKind.DisplayOff)
             publish()
             return
@@ -168,7 +168,7 @@ class StayAwake(
     }
 
     fun openScreenLockSettings() {
-        runCatching { context.startActivity(ScreenLock.settings()) }
+        runCatching { context.startActivity(ScreenAgent.settings()) }
     }
 
     fun control(action: String) {
@@ -318,7 +318,7 @@ class StayAwake(
                 "blackout" to bool(blackout),
                 "wakeLock" to bool(lockFlow.value),
                 "lidSafe" to bool(canWakeLock && isBatteryUnrestricted()),
-                "screenLock" to bool(ScreenLock.on),
+                "screenLock" to bool(ScreenAgent.on),
                 "batteryUnrestricted" to bool(isBatteryUnrestricted()),
             ),
         )

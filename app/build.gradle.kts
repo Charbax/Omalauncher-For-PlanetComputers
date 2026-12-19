@@ -26,8 +26,8 @@ android {
         applicationId = "dev.omalauncher"
         minSdk = 28
         targetSdk = 37
-        versionCode = 5800
-        versionName = "1.22.0"
+        versionCode = 5900
+        versionName = "2.0.0"
         ndk { abiFilters += "arm64-v8a" }
     }
 

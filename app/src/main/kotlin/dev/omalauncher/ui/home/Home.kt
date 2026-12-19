@@ -14,6 +14,7 @@ import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.withTimeoutOrNull
+import dev.omalauncher.ScreenAgent
 import dev.omalauncher.widgets.FACE_PAGE
 import dev.omalauncher.widgets.isFacePage
 import dev.omalauncher.widgets.lang.OwlKind
@@ -86,7 +87,6 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.runtime.collectAsState
 import androidx.compose.ui.res.stringResource
 import dev.omalauncher.R
-import dev.omalauncher.system.ScreenLock
 import dev.omalauncher.Runtime
 import dev.omalauncher.linux.LinuxState
 import androidx.compose.foundation.layout.Arrangement
@@ -188,7 +188,7 @@ fun HomeScreen(
                 "settings" -> state.show()
                 "sleep" -> state.show(SettingsPage.BackgroundSleep)
                 "shortcuts" -> state.show(SettingsPage.Shortcuts)
-                "lock" -> if (runtime.gestures.canLock && !ScreenLock.lock()) state.show(SettingsPage.Permissions)
+                "lock" -> if (runtime.gestures.canLock && !ScreenAgent.lock()) state.show(SettingsPage.Permissions)
                 else ->
                     action.removePrefix("page:").takeIf { it != action }?.toIntOrNull()?.let {
                         state.close()

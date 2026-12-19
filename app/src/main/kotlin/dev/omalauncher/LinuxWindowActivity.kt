@@ -56,6 +56,7 @@ import dev.omalauncher.ui.LeftToRight
 import dev.omalauncher.ui.WidgetAsks
 import dev.omalauncher.ui.Mono
 import dev.omalauncher.theme.Palette
+import dev.omalauncher.ui.Mark
 import dev.omalauncher.ui.StayAwakeOverlay
 import dev.omalauncher.ui.SuperKey
 import dev.omalauncher.ui.linuxWindowInput
@@ -442,7 +443,7 @@ private fun KeyboardButton(
             .clickable(onClick = onClick),
         contentAlignment = Alignment.Center,
     ) {
-        BasicText("⌨", style = Mono.copy(color = Palette.foreground))
+        Mark("⌨", "keyboard", Palette.foreground)
     }
 }
 
