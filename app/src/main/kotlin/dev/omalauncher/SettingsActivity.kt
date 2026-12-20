@@ -99,4 +99,6 @@ enum class SettingsPage {
     HallOfFame,
 
     PanelStore,
+
+    Backup,
 }

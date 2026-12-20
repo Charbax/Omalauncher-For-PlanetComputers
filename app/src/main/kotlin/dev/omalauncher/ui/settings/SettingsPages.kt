@@ -96,6 +96,7 @@ private fun SettingsPage(
                 onKeyMapping = { stack.push(SettingsPage.KeyMapping) },
                 onComputers = { stack.push(SettingsPage.Computers) },
                 onHallOfFame = { stack.push(SettingsPage.HallOfFame) },
+                onBackup = { stack.push(SettingsPage.Backup) },
             )
         SettingsPage.Style -> StyleScreen(runtime, onDismiss = close, onBrowse = { stack.push(SettingsPage.Themes) }, onAgent = ::agent)
         SettingsPage.Pages -> {
@@ -135,6 +136,7 @@ private fun SettingsPage(
         SettingsPage.KeyMapping -> KeyMappingScreen(runtime, initialTab = KeyMappingTab.Keyboard, onDismiss = close)
         SettingsPage.Shortcuts -> KeyMappingScreen(runtime, initialTab = KeyMappingTab.Shortcuts, onDismiss = close)
         SettingsPage.Computers -> LinkedComputersScreen(runtime, onDismiss = close, onLinux = { stack.push(SettingsPage.Linux) })
+        SettingsPage.Backup -> BackupScreen(runtime, onDismiss = close)
         SettingsPage.HallOfFame -> HallOfFameScreen(runtime.hallOfFame, onDismiss = close)
     }
 }
