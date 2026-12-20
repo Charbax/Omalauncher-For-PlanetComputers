@@ -67,8 +67,8 @@ class TerminalKeyboard {
         val letter = k.plain?.isLetter() == true
         val shifted = (mods and Vt.SHIFT != 0) xor (letter && capsLock)
         val char = if (shifted) k.shifted ?: k.plain else k.plain
-        // libghostty-vt's encoder works out the control character Ctrl makes itself.
-        val text = char?.takeIf { mods and (Vt.CTRL or Vt.SUPER) == 0 }?.toString()
+        // libghostty-vt needs the unmodified character before Ctrl transformations for fixterms CSI u and shifted Ctrl chords.
+        val text = char?.takeIf { mods and Vt.SUPER == 0 }?.toString()
         // The kitty protocol sends Shift+; as ":", not as Shift+;.
         val consumed = if (text != null && mods and Vt.SHIFT != 0 && k.shifted != null) Vt.SHIFT else 0
         return vt.key(k.key, mods, text, k.plain?.code ?: 0, consumed)?.let { Action.Send(it) }

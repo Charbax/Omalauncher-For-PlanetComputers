@@ -128,6 +128,16 @@ class TerminalKeyboardTest {
         assertEquals("\u0016", chord(Keys.KEY_LEFTCTRL, 47))
     }
 
+    @Test fun ctrlFixtermsAndShiftedControlChars() {
+        assertEquals("\u001b[91;5u", chord(Keys.KEY_LEFTCTRL, 26))
+        assertEquals("\u001b[105;5u", chord(Keys.KEY_LEFTCTRL, 23))
+        assertEquals("\u001b[109;5u", chord(Keys.KEY_LEFTCTRL, 50))
+        assertEquals("\u001f", chord(Keys.KEY_LEFTCTRL, Keys.KEY_LEFTSHIFT, 12))
+        assertEquals("\u001e", chord(Keys.KEY_LEFTCTRL, Keys.KEY_LEFTSHIFT, 7))
+        assertEquals("\u001d", chord(Keys.KEY_LEFTCTRL, 27))
+        assertEquals("\u001c", chord(Keys.KEY_LEFTCTRL, 43))
+    }
+
     @Test fun releasesSendNothing() {
         assertEquals(null, keys.key(vt, 30, false))
         assertEquals(0, keys.mods)

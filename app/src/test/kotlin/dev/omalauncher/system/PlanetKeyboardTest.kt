@@ -457,7 +457,10 @@ class PlanetKeyboardTest {
             assertEquals("\u001bOP", sendTranslated(KeyEvent.KEYCODE_1, 2, KeyEvent.META_SHIFT_ON or KeyEvent.META_FUNCTION_ON))
             assertEquals("\u001b[5~", sendTranslated(KeyEvent.KEYCODE_DPAD_UP, 103, KeyEvent.META_FUNCTION_ON))
             assertEquals("\u001b[3~", sendTranslated(KeyEvent.KEYCODE_DEL, 14, KeyEvent.META_SHIFT_ON))
-            assertEquals("\u001b", sendTranslated(KeyEvent.KEYCODE_7, 8, KeyEvent.META_CTRL_ON or KeyEvent.META_FUNCTION_ON))
+            assertEquals("\u001b[91;5u", sendTranslated(KeyEvent.KEYCODE_7, 8, KeyEvent.META_CTRL_ON or KeyEvent.META_FUNCTION_ON))
+            assertEquals("\u001d", sendTranslated(KeyEvent.KEYCODE_8, 9, KeyEvent.META_CTRL_ON or KeyEvent.META_FUNCTION_ON))
+            assertEquals("\u001c", sendTranslated(KeyEvent.KEYCODE_3, 4, KeyEvent.META_CTRL_ON or KeyEvent.META_FUNCTION_ON))
+            assertEquals("\u001f", sendTranslated(KeyEvent.KEYCODE_J, 36, KeyEvent.META_CTRL_ON or KeyEvent.META_FUNCTION_ON))
         } finally {
             vt.close()
         }
