@@ -37,15 +37,23 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           python3 - <<'PY' > /tmp/upstream_check.env
-          import json, re, urllib.request
+          import json, os, re, urllib.request
 
           with open("app/build.gradle.kts") as f:
               gradle = f.read()
           cur_ver = re.search(r'^\s*versionName\s*=\s*"([^"]+)"', gradle, re.M).group(1)
 
+          headers = {
+              "Accept": "application/vnd.github+json",
+              "User-Agent": "omalauncher-planet-sync",
+          }
+          token = os.environ.get("GH_TOKEN", "")
+          if token:
+              headers["Authorization"] = "Bearer " + token
+
           req = urllib.request.Request(
               "https://api.github.com/repos/SimonSchubert/omalauncher/releases?per_page=20",
-              headers={"Accept": "application/vnd.github+json", "User-Agent": "omalauncher-planet-sync"},
+              headers=headers,
           )
           releases = json.loads(urllib.request.urlopen(req, timeout=20).read().decode())
           pat = re.compile(r"^v(\d+(?:\.\d+)*)$")
@@ -82,20 +90,38 @@ jobs:
           git fetch --no-tags upstream "refs/tags/${UPSTREAM_TAG}:refs/remotes/upstream/release-${UPSTREAM_TAG}"
           target_ref="refs/remotes/upstream/release-${UPSTREAM_TAG}"
           upstream_code=$(git show "${target_ref}:app/build.gradle.kts" | sed -n 's/^ *versionCode = \([0-9]*\)/\1/p')
+          if [ -z "$upstream_code" ]; then
+            echo "::error::Could not read upstream versionCode from ${target_ref}:app/build.gradle.kts" >&2
+            exit 1
+          fi
           fork_code=$((upstream_code * 100))
 
           if git merge --no-edit --no-commit "$target_ref"; then
             :
           else
             conflicts=$(git diff --name-only --diff-filter=U)
+            if [ -z "$conflicts" ]; then
+              git merge --abort || true
+              echo "::error::Automatic merge of ${UPSTREAM_TAG} failed without unmerged file list" >&2
+              exit 1
+            fi
             non_gradle=$(echo "$conflicts" | grep -vx 'app/build.gradle.kts' || true)
             if [ -n "$non_gradle" ]; then
-              list=$(echo "$conflicts" | tr '\n' ' ')
+              list=$(echo "$conflicts" | tr '\n' ' ' | sed 's/ $//')
               git merge --abort || true
-              gh issue create \
-                --title "Upstream merge conflict for ${UPSTREAM_TAG}" \
-                --body "Automatic merge of official upstream release \`${UPSTREAM_TAG}\` encountered conflicts in: \`${list}\`. Resolve locally (or with Antigravity) and push to \`planet\`." || true
-              echo "Merge conflict in: $list" >&2
+              issue_title="Upstream merge conflict for ${UPSTREAM_TAG}"
+              if existing=$(gh issue list --state open --search "\"${issue_title}\" in:title" --json number --jq 'length' 2>/dev/null); then
+                if [ "${existing:-0}" = "0" ]; then
+                  if ! gh issue create \
+                    --title "$issue_title" \
+                    --body "Automatic merge of official upstream release \`${UPSTREAM_TAG}\` encountered conflicts in: \`${list}\`. Resolve locally and push to \`planet\`." 2>/dev/null; then
+                    echo "::warning::Could not create conflict issue (issues may be disabled or token lacks issues:write)" >&2
+                  fi
+                fi
+              else
+                echo "::warning::Skipping conflict issue creation (issues may be disabled or token lacks issues:write)" >&2
+              fi
+              echo "::error::Automatic merge of ${UPSTREAM_TAG} hit conflicts in: ${list}. Resolve locally and push to planet." >&2
               exit 1
             fi
             git checkout --ours app/build.gradle.kts
